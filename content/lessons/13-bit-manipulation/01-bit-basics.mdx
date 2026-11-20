@@ -1,0 +1,201 @@
+---
+title: Bit Basics
+description: AND, OR, XOR, shifts in Java.
+chapter: 13-bit-manipulation
+slug: bit-basics
+---
+
+# Bit Basics
+
+<LessonObjective>
+By the end of this lesson you will read and write individual bits in Java using **light-switch thinking**: each bit is ON (1) or OFF (0). You will get, set, clear, and toggle bits — the foundation for every bit trick.
+</LessonObjective>
+
+<BeginnerIntuition>
+A Java `int` stores 32 bits. Think of a row of **32 light switches**:
+
+```
+Position:  3  2  1  0
+Switches:  1  0  1  0   → binary 1010 → decimal 10
+```
+
+Each switch is independent. Bit operations flip or read switches **all at once** in one CPU instruction — fast and compact.
+</BeginnerIntuition>
+
+---
+
+## Step 1 — Brute force (division and modulo)
+
+To check if a number is odd without bits:
+
+```java
+boolean isOdd = (n % 2) != 0;
+```
+
+To "flip" the last switch, you'd track powers of two with loops. It works, but bit ops do the same in one line.
+
+---
+
+<MentalModel>
+**Light switches:**
+
+| Operation | Switch metaphor |
+|-----------|-----------------|
+| **Get bit i** | Look at switch i — is it ON? |
+| **Set bit i** | Flip switch i ON (others unchanged) |
+| **Clear bit i** | Flip switch i OFF |
+| **Toggle bit i** | Flip switch i to opposite |
+
+Position `i` means the switch worth **2^i** (bit 0 is the rightmost).
+</MentalModel>
+
+---
+
+## The operators
+
+| Operator | Meaning | Switch view |
+|----------|---------|-------------|
+| `a & b` | AND | ON only where **both** ON |
+| `a \| b` | OR | ON if **either** ON |
+| `a ^ b` | XOR | ON if **exactly one** ON |
+| `~a` | NOT | flip every switch |
+| `a << k` | left shift | move all switches k left (× 2^k) |
+| `a >> k` | arithmetic shift | move right, keep sign |
+| `a >>> k` | logical shift | move right, fill with 0 |
+
+---
+
+## Reading and writing one bit
+
+<VisualExplanation>
+`x = 1010` (binary), work on bit position `i`:
+
+- **Get:** shift right `i` times, mask with `& 1`
+- **Set:** OR with `1 << i` (a single 1 at position i)
+- **Clear:** AND with `~(1 << i)` (everywhere 1 except position i)
+- **Toggle:** XOR with `1 << i`
+</VisualExplanation>
+
+```java
+int getBit(int x, int i)  { return (x >> i) & 1; }
+int setBit(int x, int i)  { return x | (1 << i); }
+int clearBit(int x, int i){ return x & ~(1 << i); }
+int toggleBit(int x, int i){ return x ^ (1 << i); }
+```
+
+<Visualizer initial={`class Main {
+    public static int getBit(int x, int i) { return (x >> i) & 1; }
+    public static int setBit(int x, int i) { return x | (1 << i); }
+    public static int clearBit(int x, int i) { return x & ~(1 << i); }
+    public static int toggleBit(int x, int i) { return x ^ (1 << i); }
+
+    public static void main(String[] args) {
+        int x = 0b1010;  // 10 decimal
+        System.out.println(getBit(x, 1));                          // 1
+        System.out.println(Integer.toBinaryString(setBit(x, 0)));   // 1011
+        System.out.println(Integer.toBinaryString(clearBit(x, 3))); // 0010
+        System.out.println(Integer.toBinaryString(toggleBit(x, 2)));// 1110
+    }
+}`} />
+
+<IterationTrace
+  steps={[
+    { label: "x = 1010, get bit 1", lines: ["x >> 1 = 0101", "0101 & 0001 = 1 → ON"] },
+    { label: "set bit 0", lines: ["1 << 0 = 0001", "1010 | 0001 = 1011"] },
+    { label: "clear bit 3", lines: ["~(1<<3) = ...0111", "1010 & 0111 = 0010"] },
+    { label: "toggle bit 2", lines: ["1010 ^ 0100 = 1110"] },
+  ]}
+/>
+
+<MemoryVisualization>
+{`x = 1010
+
+bit:  3  2  1  0
+      1  0  1  0
+
+setBit(x, 0):     1  0  1  1  → 1011
+clearBit(x, 3):   0  0  1  0  → 0010
+toggleBit(x, 2):  1  1  1  0  → 1110`}
+</MemoryVisualization>
+
+---
+
+## Count how many switches are ON (popcount)
+
+Brian Kernighan trick: each `n & (n - 1)` clears the lowest ON switch.
+
+```java
+int popcount(int n) {
+    int count = 0;
+    while (n != 0) {
+        n &= (n - 1);
+        count++;
+    }
+    return count;
+}
+// Or: Integer.bitCount(n)
+```
+
+## Power of two?
+
+Exactly one switch ON ↔ power of two:
+
+```java
+boolean isPow2(int n) { return n > 0 && (n & (n - 1)) == 0; }
+```
+
+<StepWalkthrough>
+1. **`n & (n - 1)`** clears the lowest set bit.
+2. If result is 0 and n > 0, only one bit was set.
+3. Example: `n = 8 = 1000`, `n-1 = 0111`, `n & (n-1) = 0` → power of two.
+</StepWalkthrough>
+
+<CommonMistakes>
+- **Operator precedence** — `x & 1 == 1` parses wrong; use `(x & 1) == 1`.
+- **Signed vs unsigned shift** — `>>` keeps sign bit; use `>>>` for logical zero-fill.
+- **Shift amount ≥ 32** on `int` — Java wraps modulo 32; use `long` for 64-bit work.
+- **Confusing bit position with decimal value** — bit 3 means 2³ = 8, not 3.
+</CommonMistakes>
+
+<MiniChallenge>
+Start with `x = 0b1100` (12). Write the binary after `setBit(x, 0)` and after `clearBit(x, 2)`. (Answers: **1101** and **1000**.)
+</MiniChallenge>
+
+<LessonRecap>
+- Each bit is a **light switch** — ON (1) or OFF (0).
+- **Get / set / clear / toggle** use shift, AND, OR, XOR.
+- **`n & (n-1)`** clears lowest set bit — useful for counting and power-of-two tests.
+- Bit ops are O(1) per operation.
+</LessonRecap>
+
+<Complexity
+  rows={[
+    { operation: "Get / set / clear / toggle bit", time: "O(1)", space: "O(1)" },
+    { operation: "Population count (Kernighan)", time: "O(k)", space: "O(1)", notes: "k = set bits" },
+    { operation: "Integer.bitCount", time: "O(1)", space: "O(1)", notes: "Hardware popcount" },
+    { operation: "Reverse 32 bits", time: "O(1)", space: "O(1)" },
+  ]}
+/>
+
+<Quiz
+  question="What does (x >> i) & 1 return?"
+  options={[
+    "The value of x divided by 2^i",
+    "0 or 1 — whether bit i is ON",
+    "The number of set bits in x",
+    "x with bit i toggled"
+  ]}
+  answer={1}
+  hint="Shift brings bit i to the ones place; & 1 keeps only that switch."
+/>
+
+<Practice
+  problems={[
+    { n: 1, name: "Single Number", slug: "single-number", difficulty: "Easy", list: "NC 150" },
+    { n: 2, name: "Number of 1 Bits", slug: "number-of-1-bits", difficulty: "Easy", list: "NC 150" },
+    { n: 3, name: "Counting Bits", slug: "counting-bits", difficulty: "Easy", list: "NC 150" },
+    { n: 4, name: "Reverse Bits", slug: "reverse-bits", difficulty: "Easy", list: "NC 150" },
+    { n: 5, name: "Power of Two", slug: "power-of-two", difficulty: "Easy" },
+    { n: 6, name: "Missing Number", slug: "missing-number", difficulty: "Easy", list: "NC 150" },
+  ]}
+/>

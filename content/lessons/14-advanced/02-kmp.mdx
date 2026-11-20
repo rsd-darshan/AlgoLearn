@@ -1,0 +1,223 @@
+---
+title: KMP String Matching
+description: Prefix function and linear search.
+chapter: 14-advanced
+slug: kmp
+---
+
+# KMP String Matching
+
+<LessonObjective>
+By the end of this lesson you will find a pattern inside text in **O(n + m)** time using KMP. One idea: when a mismatch happens, do not restart from scratch — use a **failure table** (how much of the pattern already matches) and jump forward smartly.
+</LessonObjective>
+
+<BeginnerIntuition>
+**Text:** `ababcabcabababd`  
+**Pattern:** `ababd`
+
+**Brute force:** try aligning the pattern at index 0, then 1, then 2… each time compare character by character. On a mismatch at the end, start over one position to the right.
+
+That can re-check the same text characters many times → O(n · m) worst case.
+
+**KMP:** precompute "if I fail here, how far can I shift without rechecking?" — like bookmarking the longest prefix that is also a suffix.
+</BeginnerIntuition>
+
+---
+
+## Step 1 — Brute force (restart every time)
+
+```java
+int bruteSearch(String t, String p) {
+    for (int start = 0; start <= t.length() - p.length(); start++) {
+        int j = 0;
+        while (j < p.length() && t.charAt(start + j) == p.charAt(j)) j++;
+        if (j == p.length()) return start;
+    }
+    return -1;
+}
+```
+
+<IterationTrace
+  steps={[
+    { label: "Align at 0", lines: ["abab vs ababd — mismatch at last char"] },
+    { label: "Align at 1", lines: ["baba vs ababd — mismatch at first char"] },
+    { label: "Align at 2", lines: ["abab vs ababd — match abab, fail at d vs c"] },
+    { label: "Align at 3", lines: ["... many comparisons repeated ..."] },
+    { label: "Problem", lines: ["We already know 'abab' matched — brute force forgets and rescans"] },
+  ]}
+/>
+
+---
+
+<MentalModel>
+**Don't throw away what you already matched.** Build **LPS** (Longest Proper Prefix which is also Suffix):
+
+For pattern `ababd`:
+
+| i | p[i] | lps[i] | Meaning |
+|---|------|--------|---------|
+| 0 | a | 0 | no proper prefix yet |
+| 1 | b | 0 | "a" ≠ "b" |
+| 2 | a | 1 | "a" matches prefix |
+| 3 | b | 2 | "ab" matches prefix |
+| 4 | d | 0 | no border |
+
+On mismatch at `j`, set `j = lps[j-1]` — the pattern slides to where a known prefix already aligns.
+</MentalModel>
+
+---
+
+## Step 2 — Build the LPS (failure) array
+
+```java
+int[] computeLPS(String p) {
+    int m = p.length();
+    int[] lps = new int[m];
+    int len = 0;  // length of current longest border
+    for (int i = 1; i < m; ) {
+        if (p.charAt(i) == p.charAt(len)) {
+            lps[i++] = ++len;
+        } else if (len > 0) {
+            len = lps[len - 1];  // shrink border, try again
+        } else {
+            lps[i++] = 0;
+        }
+    }
+    return lps;
+}
+```
+
+<VisualExplanation>
+Pattern `a b a b a`:
+
+```
+"a"     → lps = 0
+"ab"    → lps = 0
+"aba"   → "a" is both prefix and suffix → lps = 1
+"abab"  → "ab" is border → lps = 2
+"ababa" → "aba" is border → lps = 3
+```
+</VisualExplanation>
+
+<MemoryVisualization>
+{`p = "ababd", lps = [0, 0, 1, 2, 0]
+
+Mismatch at j=4 (expected 'd', got 'c'):
+  j = lps[3] = 2  → pattern prefix "ab" already aligned
+  retry compare without moving text pointer i`}
+</MemoryVisualization>
+
+---
+
+## Step 3 — KMP search
+
+<StepWalkthrough>
+1. Build `lps` for the pattern — O(m).
+2. Walk text index `i` and pattern index `j` together.
+3. **Match:** advance both.
+4. **Mismatch with j > 0:** `j = lps[j - 1]` (slide pattern, keep i).
+5. **Mismatch with j == 0:** advance i only.
+6. **Full match:** record position, `j = lps[j - 1]` for overlapping matches.
+</StepWalkthrough>
+
+<Visualizer initial={`import java.util.*;
+
+class Main {
+    public static List<Integer> kmp(String t, String p) {
+        int[] lps = computeLPS(p);
+        List<Integer> matches = new ArrayList<>();
+        int i = 0, j = 0;
+        while (i < t.length()) {
+            if (t.charAt(i) == p.charAt(j)) {
+                i++; j++;
+                if (j == p.length()) {
+                    matches.add(i - j);
+                    j = lps[j - 1];
+                }
+            } else if (j > 0) {
+                j = lps[j - 1];
+            } else {
+                i++;
+            }
+        }
+        return matches;
+    }
+
+    public static int[] computeLPS(String p) {
+        int[] lps = new int[p.length()];
+        int len = 0;
+        for (int i = 1; i < p.length(); ) {
+            if (p.charAt(i) == p.charAt(len)) lps[i++] = ++len;
+            else if (len > 0) len = lps[len - 1];
+            else lps[i++] = 0;
+        }
+        return lps;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(kmp("ababcabcabababd", "ababd"));
+    }
+}`} />
+
+<IterationTrace
+  steps={[
+    { label: "Match abab", lines: ["i=4, j=4 — text 'c' vs pattern 'd' → mismatch"] },
+    { label: "Jump", lines: ["j = lps[3] = 2 — 'ab' prefix already fits"] },
+    { label: "Continue", lines: ["compare from j=2, find full match at text index 10"] },
+    { label: "Result", lines: ["Match at index 10"] },
+  ]}
+/>
+
+<Note title="Why not always KMP?">
+For one short search, built-in `indexOf` is fine. KMP shines in competitive programming, streaming text, or repeated searches — guaranteed linear time, no backtracking in the text.
+</Note>
+
+<CommonMistakes>
+- **Resetting j to 0 on every mismatch** — that is brute force again; use `lps`.
+- **Off-by-one in lps loop** — three branches: match, shrink len, or set 0.
+- **Forgetting overlapping matches** — after a match, `j = lps[j-1]` not 0.
+- **Building lps on the text** — lps is built on the **pattern** only.
+</CommonMistakes>
+
+<MiniChallenge>
+Compute `lps` by hand for pattern `"ababa"`. What is `lps[4]`? (Answer: **3** — prefix `"aba"` equals suffix `"aba"`.)
+</MiniChallenge>
+
+<LessonRecap>
+- **Brute force** restarts on mismatch → O(n · m).
+- **LPS array** stores longest border at each prefix.
+- **KMP** slides the pattern using lps; text pointer `i` never moves backward.
+- Total time **O(n + m)**, space **O(m)**.
+</LessonRecap>
+
+<Complexity
+  rows={[
+    { operation: "Naive search", time: "O(n · m)", space: "O(1)", notes: "What we replace" },
+    { operation: "KMP search", time: "O(n + m)", space: "O(m)" },
+    { operation: "LPS computation", time: "O(m)", space: "O(m)" },
+    { operation: "Rabin-Karp (expected)", time: "O(n + m)", space: "O(1)" },
+    { operation: "Z-function", time: "O(n)", space: "O(n)" },
+  ]}
+/>
+
+<Quiz
+  question="On mismatch, why do we set j = lps[j-1] instead of j = 0?"
+  options={[
+    "To skip the text character",
+    "The prefix of length lps[j-1] already matches — no need to recheck",
+    "To sort the pattern",
+    "Java strings require it"
+  ]}
+  answer={1}
+  hint="LPS tells us how much of the pattern is already aligned after a failure."
+/>
+
+<Practice
+  problems={[
+    { n: 1, name: "Find the Index of the First Occurrence in a String", slug: "find-the-index-of-the-first-occurrence-in-a-string", difficulty: "Easy" },
+    { n: 2, name: "Repeated Substring Pattern", slug: "repeated-substring-pattern", difficulty: "Easy" },
+    { n: 3, name: "Shortest Palindrome", slug: "shortest-palindrome", difficulty: "Hard" },
+    { n: 4, name: "Longest Happy Prefix", slug: "longest-happy-prefix", difficulty: "Hard" },
+    { n: 5, name: "Repeated DNA Sequences", slug: "repeated-dna-sequences", difficulty: "Medium" },
+  ]}
+/>

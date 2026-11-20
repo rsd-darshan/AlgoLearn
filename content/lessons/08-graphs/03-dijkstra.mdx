@@ -1,0 +1,235 @@
+---
+title: Dijkstra's Algorithm
+description: Single-source shortest paths with a priority queue.
+chapter: 08-graphs
+slug: dijkstra
+---
+
+# Dijkstra's Algorithm
+
+<LessonObjective>
+
+By the end of this lesson you will:
+
+- Find shortest travel times from one **source city** when road tolls are **non-negative**
+- Combine **city map (graph)** with **priority line (min-heap)**
+- Understand why BFS is not enough when weights differ
+- Skip **stale** heap entries instead of updating keys in-place
+- Know when to use Bellman-Ford or Floyd-Warshall instead
+
+</LessonObjective>
+
+<BeginnerIntuition>
+
+BFS treats every road as the same length. Real maps have **tolls**: some roads cost more minutes.
+
+**Dijkstra** always expands the **closest unfinished city** next — like sending explorers from the source, always choosing the next city with the **smallest known travel time so far**. A **min-heap** picks that city quickly.
+
+All edge weights must be **≥ 0**. Negative tolls break the "closest first" logic.
+
+</BeginnerIntuition>
+
+<VisualExplanation>
+
+Cities `0–4`, weighted one-way roads (example):
+
+```
+    0 --4--> 1
+    |        ^
+    1        |2
+    v        |
+    2 --5--> 3 --3--> 4
+```
+
+From city `0`, best known distances improve as Dijkstra settles each city.
+
+</VisualExplanation>
+
+<MentalModel>
+
+**Ripples with different speeds.** BFS ripples move one edge per wave. Dijkstra's ripple front follows **total cost**, not hop count — the priority queue always serves the cheapest frontier city.
+
+</MentalModel>
+
+---
+
+## Brute force: try all paths
+
+Enumerate every path from source — exponential. Dijkstra visits each city when its distance is **finalized** — **O((V + E) log V)** with a binary heap.
+
+---
+
+## Algorithm skeleton
+
+```java
+int[] dijkstra(int n, int src, Map<Integer, List<int[]>> adj) {
+    int[] dist = new int[n];
+    Arrays.fill(dist, Integer.MAX_VALUE);
+    dist[src] = 0;
+
+    PriorityQueue<int[]> pq = new PriorityQueue<>((a, b) -> Integer.compare(a[1], b[1]));
+    pq.offer(new int[]{src, 0});
+
+    while (!pq.isEmpty()) {
+        int[] top = pq.poll();
+        int u = top[0], d = top[1];
+        if (d > dist[u]) continue;          // stale entry — skip
+
+        for (int[] edge : adj.getOrDefault(u, List.of())) {
+            int v = edge[0], w = edge[1];
+            int nd = d + w;
+            if (nd < dist[v]) {
+                dist[v] = nd;
+                pq.offer(new int[]{v, nd});
+            }
+        }
+    }
+    return dist;
+}
+```
+
+<Visualizer initial={`import java.util.*;
+
+class Main {
+    public static int[] dijkstra(int n, int src, Map<Integer, List<int[]>> adj) {
+        int[] dist = new int[n];
+        Arrays.fill(dist, Integer.MAX_VALUE);
+        dist[src] = 0;
+        PriorityQueue<int[]> pq = new PriorityQueue<>((a, b) -> Integer.compare(a[1], b[1]));
+        pq.offer(new int[]{src, 0});
+        while (!pq.isEmpty()) {
+            int[] top = pq.poll();
+            int u = top[0], d = top[1];
+            if (d > dist[u]) continue;
+            for (int[] e : adj.getOrDefault(u, List.of())) {
+                int v = e[0], w = e[1];
+                int nd = d + w;
+                if (nd < dist[v]) {
+                    dist[v] = nd;
+                    pq.offer(new int[]{v, nd});
+                }
+            }
+        }
+        return dist;
+    }
+
+    public static void main(String[] args) {
+        int n = 5;
+        Map<Integer, List<int[]>> adj = new HashMap<>();
+        for (int i = 0; i < n; i++) adj.put(i, new ArrayList<>());
+        int[][] edges = {{0,1,4},{0,2,1},{2,1,2},{1,3,1},{2,3,5},{3,4,3}};
+        for (int[] e : edges) {
+            adj.get(e[0]).add(new int[]{e[1], e[2]});
+        }
+        System.out.println(Arrays.toString(dijkstra(n, 0, adj)));
+    }
+}`} />
+
+<StepWalkthrough>
+
+**From city 0 on the example edges**
+
+1. Settle `0` with `dist[0]=0`. Relax `(0→2,1)` → `dist[2]=1`, `(0→1,4)` → `dist[1]=4`
+2. Poll `(2,1)` — relax `(2→1,2)` → `dist[1]=3`, `(2→3,5)` → `dist[3]=6`
+3. Poll `(1,3)` — relax `(1→3,1)` → `dist[3]=4`
+4. Continue until heap empty — `dist` holds shortest times
+
+</StepWalkthrough>
+
+<IterationTrace
+  steps={[
+    {
+      label: "Poll (0, 0)",
+      lines: ["dist = [0, inf, inf, inf, inf]", "offer (1,4), (2,1)"],
+    },
+    {
+      label: "Poll (2, 1) — not stale",
+      lines: ["improve dist[1] to 3", "offer (1,3), (3,6)"],
+    },
+    {
+      label: "Poll (1, 4) if still in heap",
+      lines: ["d=4 > dist[1]=3 → skip as stale", "important guard"],
+    },
+  ]}
+/>
+
+<MemoryVisualization>
+
+{`dist[int n]  — array on heap, O(V) integers
+PriorityQueue — O(V) entries worst case (duplicates allowed)
+adj map       — O(V + E) neighbor lists
+
+Stale skip avoids decrease-key in Java's PriorityQueue.`}
+
+</MemoryVisualization>
+
+---
+
+## When Dijkstra is wrong
+
+| Situation | Use instead |
+|-----------|-------------|
+| Negative edge weights | Bellman-Ford O(V·E) |
+| All-pairs shortest paths, small V | Floyd-Warshall O(V³) |
+| Unweighted graph | BFS |
+
+<Note title="Integer overflow">
+
+`dist[u] + w` can overflow if `dist[u]` is `Integer.MAX_VALUE`. Use `long` or check `dist[u] != Integer.MAX_VALUE` before adding.
+
+</Note>
+
+<Complexity
+  rows={[
+    { operation: "Dijkstra (binary heap)", time: "O((V + E) log V)", space: "O(V)" },
+    { operation: "BFS unweighted", time: "O(V + E)", space: "O(V)" },
+    { operation: "Bellman-Ford", time: "O(V · E)", space: "O(V)" },
+    { operation: "Floyd-Warshall", time: "O(V³)", space: "O(V²)" },
+  ]}
+/>
+
+<CommonMistakes>
+
+- **Negative weights with Dijkstra** — silent wrong answers
+- **No stale check** — old `(city, distance)` pairs waste work but still OK if you check `d > dist[u]`
+- **Using BFS on weighted graph** — hop count ≠ minimum cost
+- **Forgetting directed edges** — add roads in the correct direction only
+
+</CommonMistakes>
+
+<MiniChallenge>
+
+Edge `u→v` with weight `-1`. Can you run Dijkstra from `u`?
+
+<RevealAnswer title="Answer">
+**No.** Negative weights require Bellman-Ford (or specialized algorithms).
+</RevealAnswer>
+
+</MiniChallenge>
+
+<Quiz
+  question="Why do we push (v, nd) again instead of updating v's position in the heap?"
+  options={["Java PriorityQueue has no decrease-key", "Heaps cannot store pairs", "It is faster to sort", "BFS requires it"]}
+  answer={0}
+  hint="Push new pair; skip outdated polls."
+/>
+
+<LessonRecap>
+
+- Weighted shortest paths from one source → **Dijkstra + min-heap**
+- Always finalize the **smallest tentative** distance next
+- **Stale entry check** after poll
+- **Non-negative** weights required
+- BFS remains the tool for **unweighted** shortest paths
+
+</LessonRecap>
+
+<Practice
+  problems={[
+    { n: 1, name: "Network Delay Time", slug: "network-delay-time", difficulty: "Medium", list: "NC 150" },
+    { n: 2, name: "Cheapest Flights Within K Stops", slug: "cheapest-flights-within-k-stops", difficulty: "Medium", list: "NC 150" },
+    { n: 3, name: "Path with Minimum Effort", slug: "path-with-minimum-effort", difficulty: "Medium" },
+    { n: 4, name: "Swim in Rising Water", slug: "swim-in-rising-water", difficulty: "Hard", list: "NC 150" },
+    { n: 5, name: "Min Cost to Connect All Points", slug: "min-cost-to-connect-all-points", difficulty: "Medium", list: "NC 150" },
+  ]}
+/>

@@ -1,0 +1,84 @@
+# HashSet Fundamentals
+
+A **HashSet** stores a collection of unique values. It answers one question extremely fast: **"Have I seen this value before?"**
+
+## What is a HashSet?
+
+```java
+Set<Integer> seen = new HashSet<>();
+seen.add(5);        // adds 5
+seen.add(5);        // ignored — already there
+seen.contains(5);   // true  — O(1) average
+seen.contains(9);   // false — O(1) average
+seen.remove(5);     // removes 5
+System.out.println(seen.size()); // 0
+```
+
+Internally, a HashSet is a HashMap where every value is its own key. No duplicates are stored, and the order is **not** preserved.
+
+## O(1) Average — Why?
+
+When you call `add(x)` or `contains(x)`, Java computes `x.hashCode()`, maps it to a bucket index, and checks only that bucket. With a good hash function and a low load factor, each bucket has roughly one entry — so the operation is constant time on average.
+
+> Worst case is O(n) if many values hash to the same bucket (hash collision), but Java's HashMap rehashes automatically to keep this rare.
+
+## The `add()` return value trick
+
+`Set.add(x)` returns `false` when x is **already** in the set, `true` when it was newly inserted. This lets you detect duplicates in one line:
+
+```java
+if (!seen.add(x)) {
+    // x was already in the set → duplicate found
+}
+```
+
+This is cleaner than calling `contains` first and then `add`.
+
+## HashSet vs ArrayList for membership
+
+| Operation | `HashSet` | `ArrayList` |
+|-----------|-----------|-------------|
+| `contains(x)` | **O(1)** avg | O(n) |
+| `add(x)` | **O(1)** avg | O(1) amortized |
+| Preserves order | No | Yes |
+| Allows duplicates | No | Yes |
+
+Use a `HashSet` whenever you only need to answer "is x present?" and you don't care about order or duplicates.
+
+## When to Reach for a HashSet
+
+- Detecting duplicates in an array
+- Tracking "visited" nodes/cells in BFS/DFS
+- Checking if a value exists in a collection in O(1)
+- Removing duplicates from a list
+
+## Common Pitfalls
+
+**Forgetting that HashSet uses `equals()` and `hashCode()`**
+For custom objects, you must override both methods. For `Integer`, `String`, and other built-in types, Java does this correctly by default.
+
+**Using a Set when you need a count**
+If you need to count occurrences (not just detect presence), use a `HashMap<T, Integer>` instead.
+
+**Null entries**
+`HashSet` allows exactly one `null` entry. Be careful when your input may contain `null`.
+
+## Practice
+
+Given `int[] nums`, return `true` if any value appears at least twice.
+
+```java
+boolean containsDuplicate(int[] nums) {
+    Set<Integer> seen = new HashSet<>();
+    for (int x : nums) {
+        if (!seen.add(x)) return true;
+    }
+    return false;
+}
+```
+
+Trace this with `[1, 2, 3, 1]`:
+- `add(1)` → true, seen = {1}
+- `add(2)` → true, seen = {1,2}
+- `add(3)` → true, seen = {1,2,3}
+- `add(1)` → **false** → return `true`

@@ -1,0 +1,340 @@
+---
+title: Arrays in Java
+description: 1D and 2D arrays, copying, and common pitfalls.
+chapter: 02-arrays-strings
+slug: arrays-basics
+---
+
+# Arrays in Java
+
+<LessonObjective>
+
+By the end of this lesson you will be able to:
+
+- Picture an array as a row of numbered lockers
+- Create an array, read a slot, and write a slot
+- Loop through every element with a `for` loop or a for-each loop
+- Find the largest value and the total sum in one pass
+- Tell the difference between copying a reference and copying the actual data
+
+</LessonObjective>
+
+<BeginnerIntuition>
+
+Imagine a **school hallway with numbered lockers**. Locker **0** is the first one. Locker **4** is the fifth one. Each locker holds **one item of the same type** — for example, one integer number.
+
+That row of lockers is an **array**.
+
+Why do arrays exist? Because many real problems are lists of things in order:
+
+- Test scores for 30 students
+- Daily temperatures for a week
+- Pixel brightness values in a row
+
+You often need to ask: *“What is in locker number 7?”* or *“What is the biggest number in the whole row?”* An array lets the computer answer those questions by going straight to a numbered slot.
+
+The one rule that confuses beginners: **the first locker is number 0, not number 1.** If there are 5 lockers, the numbers are 0, 1, 2, 3, 4 — not 1 through 5.
+
+</BeginnerIntuition>
+
+## The problem we are solving
+
+You have a list of numbers — maybe prices, scores, or measurements — and you need to **store them together**, **read any one by its position**, and **scan the whole list** to find things like the maximum or the sum.
+
+Without an array, you would need separate variables (`score1`, `score2`, `score3`, …). That breaks down the moment the list gets longer. An array gives you **one name** (`scores`) and **many numbered slots** behind it.
+
+<VisualExplanation>
+
+Picture five lockers in a row:
+
+```
+Index (locker number):  [0]  [1]  [2]  [3]  [4]
+Value inside:            5    3    8    1    9
+```
+
+- **`a[0]`** means “open locker 0” → you get **5**
+- **`a[3]`** means “open locker 3” → you get **1**
+- **`a.length`** means “how many lockers exist?” → **5**
+
+Reading `a[2]` does not require checking lockers 0 and 1 first. The computer jumps straight to slot 2. That direct access is why arrays are so common in coding interviews and in real programs.
+
+</VisualExplanation>
+
+<MentalModel>
+
+Keep this picture in your head:
+
+**Array = one row of same-sized slots + a length count**
+
+| Word | Plain meaning |
+|------|----------------|
+| `int[] a` | “`a` is a row of integer lockers” |
+| `a[i]` | “the value inside locker number `i`” |
+| `a.length` | “how many lockers (no parentheses!)” |
+| `a[i] = 10` | “put 10 inside locker `i`” |
+
+When you see `for (int i = 0; i < a.length; i++)`, read it as: *“Visit every locker, starting at 0, until we have visited all of them.”*
+
+</MentalModel>
+
+## Basic syntax (small code snippets first)
+
+**Create empty lockers (Java fills them with 0 for numbers):**
+
+```java
+int[] a = new int[5];   // five lockers, all start at 0
+```
+
+**Create lockers and fill them immediately:**
+
+```java
+int[] b = {2, 4, 6, 8};   // four lockers: 2, 4, 6, 8
+```
+
+**Read one slot:**
+
+```java
+int first = b[0];   // 2
+int third = b[2];   // 6
+```
+
+**Write one slot:**
+
+```java
+b[1] = 99;   // locker 1 now holds 99
+```
+
+**How many slots?**
+
+```java
+int count = b.length;   // 4 — note: no ()
+```
+
+<StepWalkthrough>
+
+**Goal:** Given `int[] a = {5, 3, 8, 1, 9}`, find the **largest** number.
+
+We keep one variable `max` that remembers the best value seen so far.
+
+```java
+int[] a = {5, 3, 8, 1, 9};
+int max = a[0];   // start by trusting locker 0
+for (int x : a) {
+    if (x > max) {
+        max = x;
+    }
+}
+System.out.println(max);   // prints 9
+```
+
+**What each piece means:**
+
+- **`max`** — our “best so far” answer
+- **`x`** — the value inside the locker we are visiting right now
+- **`if (x > max)`** — if this locker beats our best, update `max`
+
+<IterationTrace
+  steps={[
+    {
+      label: "Before the loop",
+      lines: [
+        "a = {5, 3, 8, 1, 9}",
+        "max = a[0] = 5",
+      ],
+    },
+    {
+      label: "Visit x = 5 (locker 0)",
+      lines: [
+        "Is 5 > 5? No.",
+        "max stays 5",
+      ],
+    },
+    {
+      label: "Visit x = 3 (locker 1)",
+      lines: [
+        "Is 3 > 5? No.",
+        "max stays 5",
+      ],
+    },
+    {
+      label: "Visit x = 8 (locker 2)",
+      lines: [
+        "Is 8 > 5? Yes.",
+        "max becomes 8",
+      ],
+    },
+    {
+      label: "Visit x = 1 (locker 3)",
+      lines: [
+        "Is 1 > 8? No.",
+        "max stays 8",
+      ],
+    },
+    {
+      label: "Visit x = 9 (locker 4)",
+      lines: [
+        "Is 9 > 8? Yes.",
+        "max becomes 9",
+      ],
+    },
+    {
+      label: "Loop finished",
+      lines: [
+        "Print max → 9",
+      ],
+    },
+  ]}
+/>
+
+**Second skill — add every number with an index loop:**
+
+```java
+int sum = 0;
+for (int i = 0; i < a.length; i++) {
+    sum += a[i];
+}
+// sum = 5 + 3 + 8 + 1 + 9 = 26
+```
+
+Here **`i`** is the locker number, and **`a[i]`** is what is inside that locker.
+
+<IterationTrace
+  steps={[
+    { label: "Start", lines: ["sum = 0", "i will go 0, 1, 2, 3, 4"] },
+    { label: "i = 0", lines: ["sum = 0 + a[0] = 0 + 5 = 5"] },
+    { label: "i = 1", lines: ["sum = 5 + a[1] = 5 + 3 = 8"] },
+    { label: "i = 2", lines: ["sum = 8 + a[2] = 8 + 8 = 16"] },
+    { label: "i = 3", lines: ["sum = 16 + a[3] = 16 + 1 = 17"] },
+    { label: "i = 4", lines: ["sum = 17 + a[4] = 17 + 9 = 26"] },
+    { label: "Done", lines: ["Final sum = 26"] },
+  ]}
+/>
+
+</StepWalkthrough>
+
+<MemoryVisualization>
+
+After `int[] a = {5, 3, 8, 1, 9};`:
+
+```
+Variable name:  a
+Points to ──►  ┌────┬────┬────┬────┬────┐
+               │ 5  │ 3  │ 8  │ 1  │ 9  │
+               └────┴────┴────┴────┴────┘
+Index:           0    1    2    3    4
+                 ▲
+              a[0] is here
+length = 5
+```
+
+After the max loop finishes, a separate variable holds the answer:
+
+```
+a  →  {5, 3, 8, 1, 9}   (unchanged)
+max → 9                  (our result)
+```
+
+</MemoryVisualization>
+
+<Visualizer initial={`class Main {
+    public static void main(String[] args) {
+        int[] a = {5, 3, 8, 1, 9, 2};
+        int max = a[0];
+        for (int x : a) {
+            if (x > max) max = x;
+        }
+        int sum = 0;
+        for (int i = 0; i < a.length; i++) sum += a[i];
+        System.out.println(max + " " + sum);
+    }
+}`} />
+
+Run the visualizer and step line by line. Watch `max` change only when a bigger `x` appears, and watch `sum` grow each time `i` moves forward.
+
+<CommonMistakes>
+
+- **Using locker number 5 when there are only 5 lockers (0–4)** — that throws `ArrayIndexOutOfBoundsException`. Valid indices: `0` through `length - 1`.
+- **Writing `a.length()`** — arrays use `.length` without parentheses. Strings use `.length()`.
+- **Thinking `int[] copy = a` makes a new row of lockers** — it only copies the *address*. Both names point to the same lockers. Use `Arrays.copyOf(a, a.length)` for a real copy.
+- **Forgetting object arrays start as `null`** — `String[] names = new String[4]` gives four empty references, not four empty strings `""`.
+
+</CommonMistakes>
+
+## Practice examples (brute force FIRST then optimize)
+
+**Example: Does the array contain the number 7?**
+
+**Brute force (check every locker one by one):**
+
+```java
+boolean found = false;
+for (int x : a) {
+    if (x == 7) {
+        found = true;
+        break;
+    }
+}
+```
+
+This is already the best approach for an unsorted array — you may need to look at every slot once. That is **O(n)** time: one full walk down the hallway.
+
+**Example: Copy an array safely**
+
+```java
+int[] src = {1, 2, 3, 4};
+int[] alias = src;                        // same lockers — NOT a copy
+int[] dst = Arrays.copyOf(src, src.length); // new lockers, same values
+```
+
+If you change `alias[0]`, you also change `src[0]`. If you change `dst[0]`, `src` stays the same.
+
+**2D arrays (grid of lockers):** `int[][] grid` is a **floor of rows**, each row being its own array. Access one cell with `grid[row][col]`.
+
+<Complexity
+  rows={[
+    { operation: "Read arr[i]", time: "O(1)", space: "O(1)" },
+    { operation: "Write arr[i] = v", time: "O(1)", space: "O(1)" },
+    { operation: "Scan all elements (max, sum, search)", time: "O(n)", space: "O(1)" },
+    { operation: "Insert/delete in the middle", time: "O(n)", space: "O(1)", notes: "Must shift other elements" },
+    { operation: "Arrays.sort", time: "O(n log n)", space: "O(log n)" },
+  ]}
+/>
+
+<Quiz
+  question="You have int[] arr with 10 slots (indices 0 through 9). What is the time to read arr[7] when you already know the index?"
+  options={["O(1)", "O(7)", "O(n)", "O(log n)"]}
+  answer={0}
+  hint="You go straight to locker 7. You do not open lockers 0 through 6 first."
+/>
+
+<MiniChallenge>
+
+Create `int[] temps = {72, 68, 75, 80, 71}`.
+
+1. Write a loop that prints each temperature with its locker number: `0: 72`, `1: 68`, …
+2. Without looking at the lesson code, write a loop that counts how many temperatures are **above 73**.
+
+Check: locker 0 (72) no, 1 (68) no, 2 (75) yes, 3 (80) yes, 4 (71) no → answer **2**.
+
+</MiniChallenge>
+
+<LessonRecap>
+
+- An **array** is a fixed row of numbered slots holding one type of value.
+- **Indices start at 0.** The last index is `length - 1`.
+- **`arr[i]`** reads or writes one slot in constant time.
+- A **for-each loop** visits values; an **index loop** visits values *and* gives you the locker number.
+- To scan the whole array once (max, sum, search), expect **O(n)** time — one walk down the hallway.
+- **`alias = arr`** shares the same data; **`Arrays.copyOf`** makes an independent copy.
+
+</LessonRecap>
+
+<Practice
+  problems={[
+    { n: 1, name: "Contains Duplicate", slug: "contains-duplicate", difficulty: "Easy", list: "NC 150" },
+    { n: 2, name: "Best Time to Buy and Sell Stock", slug: "best-time-to-buy-and-sell-stock", difficulty: "Easy", list: "Blind 75" },
+    { n: 3, name: "Product of Array Except Self", slug: "product-of-array-except-self", difficulty: "Medium", list: "NC 150" },
+    { n: 4, name: "Rotate Array", slug: "rotate-array", difficulty: "Medium" },
+    { n: 5, name: "Set Matrix Zeroes", slug: "set-matrix-zeroes", difficulty: "Medium", list: "NC 150" },
+  ]}
+/>

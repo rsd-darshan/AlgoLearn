@@ -1,0 +1,274 @@
+---
+title: Monotonic Stack
+description: Next greater element and histogram problems.
+chapter: 04-stacks-queues
+slug: monotonic-stack
+---
+
+# Monotonic Stack
+
+<LessonObjective>
+By the end of this lesson you will be able to:
+
+- Define a **monotonic stack** — a stack that stays sorted (increasing or decreasing).
+- Solve **Next Greater Element** with brute force (nested scan) then with a monotonic stack in O(n).
+- Explain why each element is pushed and popped at most once.
+- Know when to store **indices** on the stack instead of raw values.
+</LessonObjective>
+
+<BeginnerIntuition>
+Imagine a stack of books where you enforce one rule: **heights must stay in order** from bottom to top (say, decreasing — tallest near the bottom).
+
+When a new book arrives that is **taller** than the top book, the top book is "beaten" — it found its **next greater** neighbor to the right. You pop it off and record the answer.
+
+That is a **monotonic stack**: you maintain sorted order by popping anything that breaks the rule when a new element arrives. Each pop tells you something useful about the element you just removed.
+</BeginnerIntuition>
+
+<VisualExplanation>
+```
+Array:  [2,  1,  2,  4,  3]
+Index:   0   1   2   3   4
+
+For each index i, we want: next greater value to the RIGHT
+  0 → 4   (first bigger to the right of 2 is 4)
+  1 → 2
+  2 → 4
+  3 → -1  (none)
+  4 → -1
+
+Monotonic stack (stores indices, decreasing values bottom→top):
+  Process 4 → pops 3,2,1,0 — answers filled as we pop
+```
+</VisualExplanation>
+
+<MentalModel>
+**Problem:** For each position `i` in an array, find the first value to the **right** that is **greater** than `nums[i]`. If none exists, use `-1`.
+
+**Brute force:** For each `i`, scan right with an inner loop until you find a bigger value. Two nested loops → **O(n²)**.
+
+**Monotonic stack:** Walk left to right. Stack holds **indices** whose next-greater answer is not yet known, in **decreasing value order** (bottom = larger values). When `nums[i]` is bigger than the value at the stack top, the top index has found its answer — pop and record.
+
+Each index enters the stack once and leaves once → **O(n)** total even though there is an inner `while` loop.
+</MentalModel>
+
+---
+
+## Brute force first: nested loops
+
+```java
+int[] nextGreaterBrute(int[] nums) {
+    int n = nums.length;
+    int[] ans = new int[n];
+    Arrays.fill(ans, -1);
+    for (int i = 0; i < n; i++) {           // each position
+        for (int j = i + 1; j < n; j++) {   // scan right
+            if (nums[j] > nums[i]) {
+                ans[i] = nums[j];
+                break;
+            }
+        }
+    }
+    return ans;
+}
+```
+
+Line by line:
+
+- Outer loop: pick index `i`.
+- Inner loop: walk `j` from `i+1` to the end.
+- First `nums[j] > nums[i]` wins; store in `ans[i]` and break.
+- If inner loop finishes with no hit, `ans[i]` stays `-1`.
+
+Works correctly. Slow on large arrays — up to roughly n²/2 comparisons.
+
+<IterationTrace
+  steps={[
+    {
+      label: "nums = [2, 1, 2, 4, 3], brute force for i=0",
+      lines: [
+        "i=0, val=2",
+        "j=1: nums[1]=1, not greater",
+        "j=2: nums[2]=2, not greater (need strictly >)",
+        "j=3: nums[3]=4 > 2 → ans[0]=4, break",
+      ],
+    },
+    {
+      label: "i=1, val=1",
+      lines: [
+        "j=2: 2 > 1 → ans[1]=2",
+      ],
+    },
+  ]}
+/>
+
+---
+
+## Monotonic stack solution
+
+```java
+int[] nextGreater(int[] nums) {
+    int n = nums.length;
+    int[] ans = new int[n];
+    Arrays.fill(ans, -1);
+    Deque<Integer> stack = new ArrayDeque<>();  // indices, decreasing nums[]
+    for (int i = 0; i < n; i++) {
+        while (!stack.isEmpty() && nums[i] > nums[stack.peek()]) {
+            ans[stack.pop()] = nums[i];
+        }
+        stack.push(i);
+    }
+    return ans;
+}
+```
+
+Line by line:
+
+| Line | What it does |
+|------|----------------|
+| `Arrays.fill(ans, -1)` | Default: no greater element found. |
+| `Deque<Integer> stack` | Stores **indices**, not values. |
+| `for (int i = 0; …)` | Process array left to right. |
+| `while … nums[i] > nums[stack.peek()]` | Current value beats stack top → top found its answer. |
+| `ans[stack.pop()] = nums[i]` | Record answer for popped index. |
+| `stack.push(i)` | Current index waits for a future greater value. |
+
+<StepWalkthrough>
+**Monotonic stack template (next greater to the right)**
+
+1. Initialize answer array (often `-1`).
+2. Create empty stack of indices.
+3. For each index `i` left to right:
+   - While stack not empty and `nums[i]` beats value at stack top index → pop and set answer.
+   - Push `i`.
+4. Remaining indices in stack keep default `-1`.
+</StepWalkthrough>
+
+<IterationTrace
+  steps={[
+    {
+      label: "nums = [2, 1, 2, 4, 3]",
+      lines: [
+        "i=0: stack empty → push 0.  stack [0]",
+        "i=1: 1 not > 2 → push 1.     stack [0,1]",
+        "i=2: 2 > 1 → ans[1]=2, pop. 2 not > 2 → push 2. stack [0,2]",
+        "i=3: 4 > 2 → ans[2]=4, pop. 4 > 2 → ans[0]=4, pop. push 3. stack [3]",
+        "i=4: 3 not > 4 → push 4.     stack [3,4]",
+        "done → ans = [4, 2, 4, -1, -1]",
+      ],
+    },
+  ]}
+/>
+
+<MemoryVisualization>
+{`After i=3 (value 4), stack had [0,2] with values [2,2]:
+
+  nums[i]=4 is greater than nums[2]=2 → ans[2]=4, pop index 2
+  nums[i]=4 is greater than nums[0]=2 → ans[0]=4, pop index 0
+  push index 3
+
+Indices 3 and 4 never get a greater right neighbor → -1`}
+</MemoryVisualization>
+
+<Visualizer initial={`import java.util.*;
+
+class Main {
+    public static int[] nextGreater(int[] nums) {
+        int n = nums.length;
+        int[] ans = new int[n];
+        Arrays.fill(ans, -1);
+        Deque<Integer> stack = new ArrayDeque<>();
+        for (int i = 0; i < n; i++) {
+            while (!stack.isEmpty() && nums[i] > nums[stack.peek()]) {
+                ans[stack.pop()] = nums[i];
+            }
+            stack.push(i);
+        }
+        return ans;
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {2, 1, 2, 4, 3};
+        System.out.println(Arrays.toString(nextGreater(nums)));
+    }
+}`} />
+
+---
+
+## Daily temperatures — same template
+
+Instead of storing the next greater **value**, store the **distance** (days until warmer):
+
+```java
+int[] dailyTemperatures(int[] t) {
+    int[] ans = new int[t.length];
+    Deque<Integer> stack = new ArrayDeque<>();
+    for (int i = 0; i < t.length; i++) {
+        while (!stack.isEmpty() && t[i] > t[stack.peek()]) {
+            int j = stack.pop();
+            ans[j] = i - j;   // days between j and i
+        }
+        stack.push(i);
+    }
+    return ans;
+}
+```
+
+Only the assignment line changes — the monotonic stack skeleton stays the same.
+
+<Note title="Strict vs non-strict">
+For "next **strictly** greater," pop while `nums[i] > nums[stack.peek()]`. For "next greater **or equal**," use `>=`. Pick one and stay consistent — it changes answers when duplicates exist.
+</Note>
+
+<CommonMistakes>
+- **Storing values instead of indices** — when you need distances or both endpoints, store indices.
+- **Wrong comparison direction** — next **greater** uses decreasing stack + pop when new is larger; next **smaller** flips the inequality.
+- **Forgetting default -1** — indices left in the stack at the end have no answer to the right.
+- **Thinking the while loop makes it O(n²)** — each index pushes once and pops once → O(n) total.
+</CommonMistakes>
+
+<MiniChallenge>
+Run the monotonic stack algorithm on `[5, 4, 3, 2, 1]`. What is the final `ans` array? Why is every entry `-1`?
+
+<RevealAnswer title="Answer">
+All `-1` — each new value is smaller than the stack top, so nothing ever gets popped with an answer. The array is strictly decreasing; no element has a greater value to its right.
+</RevealAnswer>
+</MiniChallenge>
+
+<LessonRecap>
+- **Monotonic stack** keeps indices in sorted value order; pops reveal "next greater" answers.
+- **Brute force:** nested loops O(n²). **Stack:** each index in/out once → O(n).
+- Store **indices** when you need distances or positions.
+- Template: scan left→right, pop while current beats top, push current index.
+- Daily Temperatures is the same pattern with `ans[j] = i - j`.
+</LessonRecap>
+
+<Quiz
+  question="Why does the monotonic stack run in O(n) time even with an inner while loop?"
+  options={[
+    "The while loop runs at most once total",
+    "Each index is pushed once and popped at most once",
+    "The array is always sorted",
+    "Java optimizes ArrayDeque automatically",
+  ]}
+  answer={1}
+  hint="Total pushes ≤ n and total pops ≤ n across the whole scan."
+/>
+
+<Complexity
+  rows={[
+    { operation: "Next greater (brute force)", time: "O(n²)", space: "O(1)" },
+    { operation: "Next greater (monotonic stack)", time: "O(n)", space: "O(n)" },
+    { operation: "Daily temperatures", time: "O(n)", space: "O(n)" },
+  ]}
+/>
+
+<Practice
+  problems={[
+    { n: 1, name: "Daily Temperatures", slug: "daily-temperatures", difficulty: "Medium", list: "NC 150" },
+    { n: 2, name: "Next Greater Element I", slug: "next-greater-element-i", difficulty: "Easy" },
+    { n: 3, name: "Next Greater Element II", slug: "next-greater-element-ii", difficulty: "Medium" },
+    { n: 4, name: "Largest Rectangle in Histogram", slug: "largest-rectangle-in-histogram", difficulty: "Hard", list: "NC 150" },
+    { n: 5, name: "Sum of Subarray Minimums", slug: "sum-of-subarray-minimums", difficulty: "Medium" },
+    { n: 6, name: "Car Fleet", slug: "car-fleet", difficulty: "Medium", list: "NC 150" },
+  ]}
+/>

@@ -1,0 +1,191 @@
+---
+title: Interval Scheduling
+description: Activity selection and merging intervals.
+chapter: 11-greedy
+slug: intervals
+---
+
+# Interval Scheduling
+
+<LessonObjective>
+By the end of this lesson you will solve **interval problems** with one greedy rule: **sort first**, then at each step make the **best local choice now** — extend a merge, or pick the meeting that ends earliest. We compare brute-force overlap checks to the sorted sweep.
+</LessonObjective>
+
+<BeginnerIntuition>
+Meetings on a calendar: `[1,3]`, `[2,6]`, `[8,10]`, `[15,18]`.
+
+Each interval is `[start, end]`. Two intervals **overlap** if they share any time — here `[1,3]` and `[2,6]` overlap.
+
+**Merge** them into `[1,6]`, then keep `[8,10]` and `[15,18]` separate.
+
+Brute force: compare every pair — O(n²). Greedy: sort by start, sweep left to right, and **locally** decide whether to extend the current block or start a new one.
+</BeginnerIntuition>
+
+---
+
+## Step 1 — Brute force (compare all pairs)
+
+For merge intervals, check every pair for overlap and combine. Messy and slow.
+
+Better question at each step after sorting:
+
+> *"Does the next interval start before my current block ends?"*
+> - **Yes** → extend the block (local best: keep merging).
+> - **No** → save the block, start fresh.
+
+That is one pass — O(n) after sorting.
+
+---
+
+<MentalModel>
+**Best local choice now:** intervals are time blocks on a line.
+
+**Merge intervals:** sort by **start**. Greedy local rule: if the next meeting starts before the current block ends, **stretch** the block to the later end time. Otherwise, **commit** the block and begin a new one.
+
+**Activity selection:** sort by **end**. Greedy local rule: always take the meeting that **finishes earliest** among those that fit — frees the room soonest for more meetings.
+</MentalModel>
+
+---
+
+## Merge intervals — full trace
+
+Input (unsorted): `[[1,3], [2,6], [8,10], [15,18], [2,4]]`
+
+**Step 1:** Sort by start → `[[1,3], [2,4], [2,6], [8,10], [15,18]]`
+
+<IterationTrace
+  steps={[
+    { label: "Start", lines: ["curr = [1, 3]"] },
+    { label: "[2,4]", lines: ["2 <= 3 → overlap", "curr = [1, max(3,4)] = [1,4]"] },
+    { label: "[2,6]", lines: ["2 <= 4 → overlap", "curr = [1, max(4,6)] = [1,6]"] },
+    { label: "[8,10]", lines: ["8 > 6 → no overlap", "save [1,6], curr = [8,10]"] },
+    { label: "[15,18]", lines: ["15 > 10 → save [8,10], curr = [15,18]"] },
+    { label: "Done", lines: ["Result: [[1,6], [8,10], [15,18]]"] },
+  ]}
+/>
+
+<Visualizer initial={`import java.util.*;
+
+class Main {
+    public static int[][] merge(int[][] intervals) {
+        Arrays.sort(intervals, (a, b) -> a[0] - b[0]);
+        List<int[]> out = new ArrayList<>();
+        int[] curr = intervals[0].clone();
+        for (int i = 1; i < intervals.length; i++) {
+            if (intervals[i][0] <= curr[1]) {
+                curr[1] = Math.max(curr[1], intervals[i][1]);
+            } else {
+                out.add(curr);
+                curr = intervals[i].clone();
+            }
+        }
+        out.add(curr);
+        return out.toArray(new int[0][]);
+    }
+
+    public static void main(String[] args) {
+        int[][] in = {{1, 3}, {2, 6}, {8, 10}, {15, 18}};
+        for (int[] iv : merge(in)) System.out.println(iv[0] + " " + iv[1]);
+    }
+}`} />
+
+<StepWalkthrough>
+1. Sort intervals by **start**.
+2. Keep a **current** merged interval.
+3. If next starts ≤ current end → extend current end to `max`.
+4. Else → push current, start new.
+5. Push the last current.
+</StepWalkthrough>
+
+---
+
+## Activity selection — sort by end instead
+
+**Problem:** pick the **maximum number** of non-overlapping intervals.
+
+Greedy local rule: sort by **end time**, take the earliest-finishing meeting that still fits.
+
+```java
+int maxActivities(int[][] intervals) {
+    Arrays.sort(intervals, (a, b) -> a[1] - b[1]);
+    int count = 0, lastEnd = Integer.MIN_VALUE;
+    for (int[] iv : intervals) {
+        if (iv[0] >= lastEnd) {  // starts after previous ended
+            count++;
+            lastEnd = iv[1];
+        }
+    }
+    return count;
+}
+```
+
+<VisualExplanation>
+Why sort by end? Finishing early **leaves more room** for future meetings — the best local choice for maximizing count.
+
+| Sort key | Used for |
+|----------|----------|
+| **Start** | Merge overlapping intervals |
+| **End** | Max non-overlapping activities |
+</VisualExplanation>
+
+<MemoryVisualization>
+{`Meetings: [1,4], [2,3], [5,7]  (sorted by end)
+
+[2,3] ends first → take it, lastEnd=3
+[1,4] starts at 1 < 3 → skip (overlap)
+[5,7] starts at 5 >= 3 → take it
+
+Answer: 2 meetings`}
+</MemoryVisualization>
+
+<CommonMistakes>
+- **Wrong sort key** — merge uses start; activity selection uses end.
+- **Touching endpoints** — `[1,3]` and `[3,5]`: does `3` count as overlap? Read the problem statement.
+- **Mutating input** — clone intervals when storing results (`curr = intervals[i].clone()`).
+- **Forgetting to sort** — greedy sweep only works on sorted order.
+</CommonMistakes>
+
+<MiniChallenge>
+Merge by hand: `[[1,4], [0,2], [3,5]]`. Sorted by start: `[[0,2], [1,4], [3,5]]`. Final merged result? (Answer: **`[[0,5]]`** — all three overlap in a chain.)
+</MiniChallenge>
+
+<LessonRecap>
+- **Sort first**, then one greedy pass.
+- **Merge:** sort by start, extend current block when overlapping.
+- **Max activities:** sort by end, greedily pick earliest finish.
+- Brute-force pairwise checks → O(n²); sorted greedy → O(n log n).
+</LessonRecap>
+
+<Complexity
+  rows={[
+    { operation: "Merge intervals (brute pairwise)", time: "O(n²)", space: "O(n)" },
+    { operation: "Merge intervals", time: "O(n log n)", space: "O(n)", notes: "Sort dominates" },
+    { operation: "Max non-overlapping", time: "O(n log n)", space: "O(1)" },
+    { operation: "Min meeting rooms (events)", time: "O(n log n)", space: "O(n)" },
+    { operation: "Insert into sorted intervals", time: "O(n)", space: "O(n)" },
+    { operation: "Min intervals covering query", time: "O((n + q) log n)", space: "O(n)" },
+  ]}
+/>
+
+<Quiz
+  question="Why do we sort by END time for maximum non-overlapping intervals?"
+  options={[
+    "End times are always smaller",
+    "Finishing early leaves the most room for future meetings",
+    "Java's sort is faster on end times",
+    "Start times do not matter"
+  ]}
+  answer={1}
+  hint="Think local: which single meeting choice helps you fit the most later?"
+/>
+
+<Practice
+  problems={[
+    { n: 1, name: "Insert Interval", slug: "insert-interval", difficulty: "Medium", list: "NC 150" },
+    { n: 2, name: "Merge Intervals", slug: "merge-intervals", difficulty: "Medium", list: "NC 150" },
+    { n: 3, name: "Non-overlapping Intervals", slug: "non-overlapping-intervals", difficulty: "Medium", list: "NC 150" },
+    { n: 4, name: "Meeting Rooms", slug: "meeting-rooms", difficulty: "Easy", list: "NC 150" },
+    { n: 5, name: "Meeting Rooms II", slug: "meeting-rooms-ii", difficulty: "Medium", list: "NC 150" },
+    { n: 6, name: "Minimum Interval to Include Each Query", slug: "minimum-interval-to-include-each-query", difficulty: "Hard", list: "NC 150" },
+  ]}
+/>

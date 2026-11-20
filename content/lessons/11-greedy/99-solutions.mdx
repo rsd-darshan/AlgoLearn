@@ -1,0 +1,227 @@
+---
+title: Solutions
+description: Optimal Java solutions for every problem wired in this chapter.
+chapter: 11-greedy
+slug: solutions
+---
+
+# Greedy — Solutions
+
+## Greedy Strategy
+
+<Solution n={1} name="Maximum Subarray" slug="maximum-subarray" difficulty="Medium" time="O(n)" space="O(1)" list="NC 150" idea="Kadane's: extend or restart.">
+
+```java
+int maxSubArray(int[] nums) {
+    int best = nums[0], curr = nums[0];
+    for (int i = 1; i < nums.length; i++) {
+        curr = Math.max(nums[i], curr + nums[i]);
+        best = Math.max(best, curr);
+    }
+    return best;
+}
+```
+</Solution>
+
+<Solution n={2} name="Jump Game" slug="jump-game" difficulty="Medium" time="O(n)" space="O(1)" list="NC 150" idea="Track farthest reachable index.">
+
+```java
+boolean canJump(int[] nums) {
+    int reach = 0;
+    for (int i = 0; i < nums.length; i++) {
+        if (i > reach) return false;
+        reach = Math.max(reach, i + nums[i]);
+    }
+    return true;
+}
+```
+</Solution>
+
+<Solution n={3} name="Jump Game II" slug="jump-game-ii" difficulty="Medium" time="O(n)" space="O(1)" list="NC 150" idea="BFS-style: at each layer, expand to farthest reachable.">
+
+```java
+int jump(int[] nums) {
+    int jumps = 0, currEnd = 0, farthest = 0;
+    for (int i = 0; i < nums.length - 1; i++) {
+        farthest = Math.max(farthest, i + nums[i]);
+        if (i == currEnd) { jumps++; currEnd = farthest; }
+    }
+    return jumps;
+}
+```
+</Solution>
+
+<Solution n={4} name="Gas Station" slug="gas-station" difficulty="Medium" time="O(n)" space="O(1)" list="NC 150" idea="If total gas ≥ total cost, the start is the index after the lowest running deficit.">
+
+```java
+int canCompleteCircuit(int[] gas, int[] cost) {
+    int total = 0, tank = 0, start = 0;
+    for (int i = 0; i < gas.length; i++) {
+        int diff = gas[i] - cost[i];
+        total += diff;
+        tank += diff;
+        if (tank < 0) { start = i + 1; tank = 0; }
+    }
+    return total < 0 ? -1 : start;
+}
+```
+</Solution>
+
+<Solution n={5} name="Hand of Straights" slug="hand-of-straights" difficulty="Medium" time="O(n log n)" space="O(n)" list="NC 150" idea="TreeMap of counts; repeatedly form groups starting from the smallest.">
+
+```java
+boolean isNStraightHand(int[] hand, int groupSize) {
+    if (hand.length % groupSize != 0) return false;
+    TreeMap<Integer, Integer> cnt = new TreeMap<>();
+    for (int x : hand) cnt.merge(x, 1, Integer::sum);
+    while (!cnt.isEmpty()) {
+        int start = cnt.firstKey();
+        for (int i = 0; i < groupSize; i++) {
+            int v = start + i;
+            if (cnt.getOrDefault(v, 0) == 0) return false;
+            if (cnt.merge(v, -1, Integer::sum) == 0) cnt.remove(v);
+        }
+    }
+    return true;
+}
+```
+</Solution>
+
+<Solution n={6} name="Partition Labels" slug="partition-labels" difficulty="Medium" time="O(n)" space="O(1)" list="NC 150" idea="Last index of each char; sweep and extend the partition end.">
+
+```java
+List<Integer> partitionLabels(String s) {
+    int[] last = new int[26];
+    for (int i = 0; i < s.length(); i++) last[s.charAt(i) - 'a'] = i;
+    List<Integer> ans = new ArrayList<>();
+    int start = 0, end = 0;
+    for (int i = 0; i < s.length(); i++) {
+        end = Math.max(end, last[s.charAt(i) - 'a']);
+        if (i == end) { ans.add(end - start + 1); start = i + 1; }
+    }
+    return ans;
+}
+```
+</Solution>
+
+<Solution n={7} name="Valid Parenthesis String" slug="valid-parenthesis-string" difficulty="Medium" time="O(n)" space="O(1)" list="NC 150" idea="Maintain [lo, hi] of possible open counts.">
+
+```java
+boolean checkValidString(String s) {
+    int lo = 0, hi = 0;
+    for (char c : s.toCharArray()) {
+        if (c == '(') { lo++; hi++; }
+        else if (c == ')') { lo--; hi--; }
+        else { lo--; hi++; }
+        if (hi < 0) return false;
+        if (lo < 0) lo = 0;
+    }
+    return lo == 0;
+}
+```
+</Solution>
+
+## Interval Scheduling
+
+<Solution n={8} name="Insert Interval" slug="insert-interval" difficulty="Medium" time="O(n)" space="O(n)" list="NC 150" idea="Add intervals strictly before, merge overlaps, add the rest.">
+
+```java
+int[][] insert(int[][] intervals, int[] newInterval) {
+    List<int[]> ans = new ArrayList<>();
+    int i = 0, n = intervals.length;
+    while (i < n && intervals[i][1] < newInterval[0]) ans.add(intervals[i++]);
+    while (i < n && intervals[i][0] <= newInterval[1]) {
+        newInterval[0] = Math.min(newInterval[0], intervals[i][0]);
+        newInterval[1] = Math.max(newInterval[1], intervals[i][1]);
+        i++;
+    }
+    ans.add(newInterval);
+    while (i < n) ans.add(intervals[i++]);
+    return ans.toArray(new int[0][]);
+}
+```
+</Solution>
+
+<Solution n={9} name="Merge Intervals" slug="merge-intervals" difficulty="Medium" time="O(n log n)" space="O(n)" list="NC 150">
+
+```java
+int[][] merge(int[][] intervals) {
+    Arrays.sort(intervals, (a, b) -> a[0] - b[0]);
+    List<int[]> ans = new ArrayList<>();
+    int[] curr = intervals[0].clone();
+    for (int i = 1; i < intervals.length; i++) {
+        if (intervals[i][0] <= curr[1]) curr[1] = Math.max(curr[1], intervals[i][1]);
+        else { ans.add(curr); curr = intervals[i].clone(); }
+    }
+    ans.add(curr);
+    return ans.toArray(new int[0][]);
+}
+```
+</Solution>
+
+<Solution n={10} name="Non-overlapping Intervals" slug="non-overlapping-intervals" difficulty="Medium" time="O(n log n)" space="O(1)" list="NC 150" idea="Sort by end; greedily keep the earliest-ending compatible interval.">
+
+```java
+int eraseOverlapIntervals(int[][] intervals) {
+    Arrays.sort(intervals, (a, b) -> a[1] - b[1]);
+    int prevEnd = Integer.MIN_VALUE, removed = 0;
+    for (int[] iv : intervals) {
+        if (iv[0] >= prevEnd) prevEnd = iv[1];
+        else removed++;
+    }
+    return removed;
+}
+```
+</Solution>
+
+<Solution n={11} name="Meeting Rooms" slug="meeting-rooms" difficulty="Easy" time="O(n log n)" space="O(1)" list="NC 150">
+
+```java
+boolean canAttendMeetings(int[][] intervals) {
+    Arrays.sort(intervals, (a, b) -> a[0] - b[0]);
+    for (int i = 1; i < intervals.length; i++)
+        if (intervals[i][0] < intervals[i - 1][1]) return false;
+    return true;
+}
+```
+</Solution>
+
+<Solution n={12} name="Meeting Rooms II" slug="meeting-rooms-ii" difficulty="Medium" time="O(n log n)" space="O(n)" list="NC 150" idea="Min-heap of end times.">
+
+```java
+int minMeetingRooms(int[][] intervals) {
+    Arrays.sort(intervals, (a, b) -> a[0] - b[0]);
+    PriorityQueue<Integer> pq = new PriorityQueue<>();
+    for (int[] iv : intervals) {
+        if (!pq.isEmpty() && pq.peek() <= iv[0]) pq.poll();
+        pq.offer(iv[1]);
+    }
+    return pq.size();
+}
+```
+</Solution>
+
+<Solution n={13} name="Minimum Interval to Include Each Query" slug="minimum-interval-to-include-each-query" difficulty="Hard" time="O((n + q) log(n + q))" space="O(n + q)" list="NC 150" idea="Sort intervals + queries; sweep, push intervals whose start ≤ query into a min-heap of (size, end).">
+
+```java
+int[] minInterval(int[][] intervals, int[] queries) {
+    Arrays.sort(intervals, (a, b) -> a[0] - b[0]);
+    Integer[] idx = new Integer[queries.length];
+    for (int i = 0; i < queries.length; i++) idx[i] = i;
+    Arrays.sort(idx, (a, b) -> queries[a] - queries[b]);
+    PriorityQueue<int[]> pq = new PriorityQueue<>((a, b) -> a[0] - b[0]);  // [size, end]
+    int[] ans = new int[queries.length];
+    int j = 0;
+    for (int i : idx) {
+        int q = queries[i];
+        while (j < intervals.length && intervals[j][0] <= q) {
+            int[] iv = intervals[j++];
+            pq.offer(new int[]{iv[1] - iv[0] + 1, iv[1]});
+        }
+        while (!pq.isEmpty() && pq.peek()[1] < q) pq.poll();
+        ans[i] = pq.isEmpty() ? -1 : pq.peek()[0];
+    }
+    return ans;
+}
+```
+</Solution>

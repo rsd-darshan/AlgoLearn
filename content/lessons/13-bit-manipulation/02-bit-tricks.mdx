@@ -1,0 +1,202 @@
+---
+title: Common Bit Tricks
+description: Single number, power of two, counting bits.
+chapter: 13-bit-manipulation
+slug: bit-tricks
+---
+
+# Common Bit Tricks
+
+<LessonObjective>
+By the end of this lesson you will use **XOR as canceling pairs** to find the one unique number, count bits for every value 0..n, and enumerate subsets with a mask. One core idea: XOR treats duplicate switches as "flip twice = no change."
+</LessonObjective>
+
+<BeginnerIntuition>
+Every number in an array appears **twice**, except one appears **once**. Find the singleton.
+
+Brute force: nested loops — for each number, count occurrences — O(n²).
+
+Bit trick: XOR all numbers together. Identical pairs **cancel** (`a ^ a = 0`). The survivor is the answer.
+
+Think of XOR as toggling light switches: flip the same switch twice → back to start.
+</BeginnerIntuition>
+
+---
+
+## Step 1 — Brute force (count occurrences)
+
+```java
+int singleNumberBrute(int[] nums) {
+    for (int x : nums) {
+        int count = 0;
+        for (int y : nums) if (y == x) count++;
+        if (count == 1) return x;
+    }
+    return -1;
+}
+```
+
+Works, but O(n²). XOR does it in one pass.
+
+---
+
+<MentalModel>
+**Light switches cancel in pairs.** XOR rules:
+
+- `x ^ x = 0` — same number twice cancels
+- `x ^ 0 = x` — XOR with 0 changes nothing
+- XOR is **commutative** — order does not matter
+
+So `2 ^ 7 ^ 4 ^ 7 ^ 4 = 2` because 7 and 4 each appear twice and vanish.
+</MentalModel>
+
+---
+
+## Step 2 — Single Number with XOR
+
+<Visualizer initial={`class Main {
+    public static int singleNumber(int[] nums) {
+        int x = 0;
+        for (int n : nums) x ^= n;
+        return x;
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {2, 7, 4, 7, 4};
+        System.out.println(singleNumber(nums));  // 2
+    }
+}`} />
+
+<IterationTrace
+  steps={[
+    { label: "x = 0", lines: ["start with all switches off"] },
+    { label: "x ^= 2", lines: ["x = 2"] },
+    { label: "x ^= 7", lines: ["x = 2 ^ 7 = 5"] },
+    { label: "x ^= 4", lines: ["x = 5 ^ 4 = 1"] },
+    { label: "x ^= 7", lines: ["7 appears twice → will cancel later"] },
+    { label: "x ^= 4", lines: ["4 appears twice → will cancel later"] },
+    { label: "Final", lines: ["2 ^ 7 ^ 4 ^ 7 ^ 4 = 2 ^ (7^7) ^ (4^4) = 2 → answer 2 ✓"] },
+  ]}
+/>
+
+<VisualExplanation>
+Pair cancellation does not care about order:
+
+```
+2 ^ 7 ^ 4 ^ 7 ^ 4
+= 2 ^ (7 ^ 7) ^ (4 ^ 4)
+= 2 ^ 0 ^ 0
+= 2
+```
+</VisualExplanation>
+
+---
+
+## Missing number from 0..n
+
+Array has `n` numbers from `0..n` with one missing. XOR index `i` with `nums[i]`:
+
+```java
+int missing(int[] nums) {
+    int x = nums.length;
+    for (int i = 0; i < nums.length; i++) x ^= i ^ nums[i];
+    return x;
+}
+```
+
+<MemoryVisualization>
+{`nums = [3, 0, 1]  (missing 2, n = 3)
+
+x = 3 ^ (0^3) ^ (1^0) ^ (2^1)
+  = 3 ^ 3 ^ 0 ^ 1 ^ 2 ^ 1
+  = 0 ^ 0 ^ 2
+  = 2  ← the missing switch pattern`}
+</MemoryVisualization>
+
+---
+
+## Count bits for 0..n (DP + switches)
+
+`bits[i] = bits[i >> 1] + (i & 1)` — drop last switch, add last switch state:
+
+```java
+int[] countBits(int n) {
+    int[] bits = new int[n + 1];
+    for (int i = 1; i <= n; i++) bits[i] = bits[i >> 1] + (i & 1);
+    return bits;
+}
+```
+
+<StepWalkthrough>
+1. `i >> 1` is `i` without its last (rightmost) switch.
+2. `i & 1` is that last switch (0 or 1).
+3. Reuse `bits[i/2]` — remembering sub-answers again!
+</StepWalkthrough>
+
+---
+
+## Iterate every subset of a mask
+
+If `mask` has `k` bits ON, loop submasks:
+
+```java
+for (int s = mask; s > 0; s = (s - 1) & mask) {
+    // s is a non-empty subset of mask's ON switches
+}
+```
+
+<Note title="When XOR fails">
+Single Number II (every element appears **three** times) needs counting per bit, not plain XOR. XOR cancellation assumes **even** duplicate counts.
+</Note>
+
+<CommonMistakes>
+- **Using XOR when duplicates appear 3+ times** — pairs no longer cancel evenly.
+- **Starting XOR at wrong value** — use `0` as identity (`x ^ 0 = x`).
+- **Sign confusion with shifts** — `Integer.MIN_VALUE >> 1` stays negative; use `>>>` if you need zeros.
+- **Forgetting `i ^ nums[i]` in missing number** — must XOR both index and value.
+</CommonMistakes>
+
+<MiniChallenge>
+XOR by hand: `5 ^ 3 ^ 5 ^ 3 ^ 9`. What is the result? (Answer: **9** — the two pairs cancel.)
+</MiniChallenge>
+
+<LessonRecap>
+- **XOR cancels pairs** — find unique, find missing.
+- **`bits[i] = bits[i>>1] + (i&1)`** — count set switches 0..n.
+- **Submask loop** — enumerate subsets of a bitmask.
+- Always compare to brute force first to see *why* the trick works.
+</LessonRecap>
+
+<Complexity
+  rows={[
+    { operation: "Single number (brute force)", time: "O(n²)", space: "O(1)" },
+    { operation: "XOR-all single number", time: "O(n)", space: "O(1)" },
+    { operation: "Count bits 0..n", time: "O(n)", space: "O(n)" },
+    { operation: "Add without plus", time: "O(log n)", space: "O(1)" },
+    { operation: "Subset enumeration", time: "O(2^n)", space: "O(1)", notes: "Per mask" },
+  ]}
+/>
+
+<Quiz
+  question="Why does XOR find the single number when all others appear twice?"
+  options={[
+    "XOR sorts the array",
+    "Equal values XOR to 0 and disappear",
+    "XOR doubles every number",
+    "XOR only works on powers of two"
+  ]}
+  answer={1}
+  hint="a ^ a = 0, and XOR order does not matter."
+/>
+
+<Practice
+  problems={[
+    { n: 1, name: "Single Number", slug: "single-number", difficulty: "Easy", list: "NC 150" },
+    { n: 2, name: "Single Number II", slug: "single-number-ii", difficulty: "Medium" },
+    { n: 3, name: "Counting Bits", slug: "counting-bits", difficulty: "Easy", list: "NC 150" },
+    { n: 4, name: "Sum of Two Integers", slug: "sum-of-two-integers", difficulty: "Medium", list: "NC 150" },
+    { n: 5, name: "Reverse Bits", slug: "reverse-bits", difficulty: "Easy", list: "NC 150" },
+    { n: 6, name: "Missing Number", slug: "missing-number", difficulty: "Easy", list: "NC 150" },
+    { n: 7, name: "Plus One", slug: "plus-one", difficulty: "Easy" },
+  ]}
+/>

@@ -1,0 +1,248 @@
+---
+title: BFS & DFS
+description: Traversal, connected components, and islands.
+chapter: 08-graphs
+slug: bfs-dfs
+---
+
+# BFS & DFS
+
+<LessonObjective>
+
+By the end of this lesson you will:
+
+- Explore a city map with **BFS (ripples in water)** and **DFS (maze explorer)**
+- Mark **visited** correctly so you do not loop forever
+- Count islands on a grid with BFS
+- Find **shortest path** in unweighted graphs with BFS layers
+- Know when stack depth or queue size matters in memory
+
+</LessonObjective>
+
+<BeginnerIntuition>
+
+You stand in one city and want to reach every city connected by roads.
+
+- **BFS** — send explorers to all neighboring cities **at the same time**, wave after wave, like **ripples in a pond**. First ripple that touches the target gives the **shortest** number of roads (unweighted).
+- **DFS** — one explorer walks as far as possible down one road, backs up, tries the next branch, like threading a **maze**. Great for "visit everything" and cycle checks; not shortest path unless you try all depths carefully.
+
+Both need a **visited** set (or mark cells) so you do not walk in circles.
+
+</BeginnerIntuition>
+
+<MentalModel>
+
+| | BFS | DFS |
+|---|-----|-----|
+| Container | Queue | Stack or recursion |
+| Order | Nearest cities first | Deep dead-ends first |
+| Shortest unweighted path | Yes | Not by default |
+| Picture | Ripples | Maze explorer |
+
+</MentalModel>
+
+---
+
+## Brute force: find path by trying all walks
+
+Without structure, you could enumerate every path — exponential. BFS and DFS organize the search to visit each city **once**, finishing in **O(V + E)**.
+
+---
+
+## BFS on a grid — Number of Islands
+
+Treat `1` as land, `0` as water. Each unseen `1` starts a new island; BFS floods the component.
+
+<Visualizer initial={`import java.util.*;
+
+class Main {
+    public static int numIslands(int[][] grid) {
+        int rows = grid.length, cols = grid[0].length, count = 0;
+        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (int i = 0; i < rows; i++) {
+            for (int j = 0; j < cols; j++) {
+                if (grid[i][j] != 1) continue;
+                count++;
+                Queue<int[]> q = new ArrayDeque<>();
+                q.offer(new int[]{i, j});
+                grid[i][j] = 2;                    // mark visited on enqueue
+                while (!q.isEmpty()) {
+                    int[] cell = q.poll();
+                    for (int[] d : dirs) {
+                        int ni = cell[0] + d[0], nj = cell[1] + d[1];
+                        if (ni < 0 || ni >= rows || nj < 0 || nj >= cols) continue;
+                        if (grid[ni][nj] != 1) continue;
+                        grid[ni][nj] = 2;
+                        q.offer(new int[]{ni, nj});
+                    }
+                }
+            }
+        }
+        return count;
+    }
+
+    public static void main(String[] args) {
+        int[][] g = {
+            {1, 1, 0, 0},
+            {1, 0, 0, 1},
+            {0, 0, 1, 1},
+            {0, 0, 0, 0}
+        };
+        System.out.println(numIslands(g));
+    }
+}`} />
+
+<StepWalkthrough>
+
+**First land cell (0,0) — BFS ripple**
+
+1. `count = 1`, enqueue `(0,0)`, mark `2`
+2. Neighbors `(1,0)`, `(0,1)` enqueued and marked
+3. Queue processes entire connected `1`-region before next outer loop finds another island
+
+</StepWalkthrough>
+
+<IterationTrace
+  steps={[
+    {
+      label: "Start at (0,0)",
+      lines: ["queue = [(0,0)]", "grid[0][0] = 2", "count = 1"],
+    },
+    {
+      label: "Poll (0,0)",
+      lines: ["add (1,0), (0,1) if still 1", "mark them 2 on enqueue"],
+    },
+    {
+      label: "Ripple finishes",
+      lines: ["queue empty — one island done", "outer loops find next unvisited 1 elsewhere"],
+    },
+  ]}
+/>
+
+<MemoryVisualization>
+
+{`Queue stores int[2] cell coordinates (objects on heap).
+
+Worst-case queue size ≈ widest wave front (e.g. checkerboard layer).
+Visited marking in-grid avoids a separate HashSet — saves memory.`}
+
+</MemoryVisualization>
+
+---
+
+## DFS (recursive) — maze explorer on adjacency list
+
+```java
+void dfs(int u, Map<Integer, List<Integer>> adj, Set<Integer> seen) {
+    seen.add(u);
+    for (int v : adj.getOrDefault(u, List.of())) {
+        if (!seen.contains(v)) dfs(v, adj, seen);
+    }
+}
+```
+
+Count components: run `dfs` from every unvisited city `0..n-1`.
+
+---
+
+## Shortest path — unweighted BFS layers
+
+```java
+int shortestPath(int start, int end, Map<Integer, List<Integer>> adj) {
+    Queue<Integer> q = new ArrayDeque<>();
+    Set<Integer> seen = new HashSet<>();
+    q.offer(start);
+    seen.add(start);
+    int depth = 0;
+    while (!q.isEmpty()) {
+        int size = q.size();
+        for (int i = 0; i < size; i++) {
+            int u = q.poll();
+            if (u == end) return depth;
+            for (int v : adj.getOrDefault(u, List.of())) {
+                if (seen.add(v)) q.offer(v);
+            }
+        }
+        depth++;
+    }
+    return -1;
+}
+```
+
+<IterationTrace
+  steps={[
+    {
+      label: "depth = 0",
+      lines: ["queue = [start]", "process whole level — if end here, return 0"],
+    },
+    {
+      label: "depth = 1",
+      lines: ["all cities one road from start", "snapshot size before inner loop"],
+    },
+    {
+      label: "depth = k",
+      lines: ["first time end dequeued → k roads used"],
+    },
+  ]}
+/>
+
+Mark **on enqueue** (`seen.add` when offering), not on dequeue — otherwise the same city enters the queue many times.
+
+<Complexity
+  rows={[
+    { operation: "BFS / DFS on graph", time: "O(V + E)", space: "O(V)" },
+    { operation: "BFS on grid", time: "O(rows·cols)", space: "O(rows·cols)" },
+    { operation: "Brute all paths", time: "Exponential", space: "Exponential" },
+    { operation: "Shortest unweighted path", time: "O(V + E)", space: "O(V)" },
+  ]}
+/>
+
+<CommonMistakes>
+
+- **Mark visited on dequeue in BFS** — duplicates in queue; mark when enqueuing
+- **Forgetting disconnected cities** — outer loop over all vertices
+- **DFS stack overflow on huge grids** — use iterative DFS with explicit stack
+- **Undirected cycle detection** — ignore edge back to **parent**, not all seen nodes
+
+</CommonMistakes>
+
+<MiniChallenge>
+
+In a tree (no cycles), do you need a `visited` set for DFS from the root?
+
+<RevealAnswer title="Answer">
+**No** — you will never revisit a node if you only walk away from the root. General graphs always need `visited`.
+</RevealAnswer>
+
+</MiniChallenge>
+
+<Quiz
+  question="Which traversal gives shortest path length in an unweighted graph?"
+  options={["DFS", "BFS", "Either", "Neither"]}
+  answer={1}
+  hint="Layer-by-layer ripples reach close cities first."
+/>
+
+<LessonRecap>
+
+- **BFS** = queue + ripples → shortest unweighted paths
+- **DFS** = stack/recursion + maze → flood fill, cycles, components
+- **Visited on enqueue** for BFS
+- Grid problems = implicit graph; mark cells when entering queue
+- **O(V + E)** when each edge handled once
+
+</LessonRecap>
+
+<Practice
+  problems={[
+    { n: 1, name: "Number of Islands", slug: "number-of-islands", difficulty: "Medium", list: "NC 150" },
+    { n: 2, name: "Max Area of Island", slug: "max-area-of-island", difficulty: "Medium", list: "NC 150" },
+    { n: 3, name: "Clone Graph", slug: "clone-graph", difficulty: "Medium", list: "NC 150" },
+    { n: 4, name: "Walls and Gates", slug: "walls-and-gates", difficulty: "Medium", list: "NC 150" },
+    { n: 5, name: "Rotting Oranges", slug: "rotting-oranges", difficulty: "Medium", list: "NC 150" },
+    { n: 6, name: "Pacific Atlantic Water Flow", slug: "pacific-atlantic-water-flow", difficulty: "Medium", list: "NC 150" },
+    { n: 7, name: "Surrounded Regions", slug: "surrounded-regions", difficulty: "Medium", list: "NC 150" },
+    { n: 8, name: "Course Schedule", slug: "course-schedule", difficulty: "Medium", list: "NC 150" },
+    { n: 9, name: "Word Ladder", slug: "word-ladder", difficulty: "Hard", list: "NC 150" },
+  ]}
+/>

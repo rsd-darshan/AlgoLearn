@@ -1,0 +1,193 @@
+---
+title: Permutations
+description: Swap-based and used-array approaches.
+chapter: 12-backtracking
+slug: permutations
+---
+
+# Permutations
+
+<LessonObjective>
+By the end of this lesson you will generate **all permutations** — every reordering of `[1, 2, 3]`. One idea: backtracking with a **used** array — **explore** placing each unused element, **undo**, **explore** the next.
+</LessonObjective>
+
+<BeginnerIntuition>
+Subsets decide **include or skip**. Permutations decide **in what order** to place **all** elements.
+
+For `[1, 2, 3]`, there are 3! = **6** orderings:
+
+```
+[1,2,3]  [1,3,2]  [2,1,3]  [2,3,1]  [3,1,2]  [3,2,1]
+```
+
+Brute force: nested loops or repeated `next_permutation`. Backtracking builds one ordering slot at a time and tries every unused element in each slot.
+</BeginnerIntuition>
+
+---
+
+## Step 1 — Brute force (repeated next permutation)
+
+Sort the array, then call `next_permutation` until you cycle back. That generates all n! orderings in O(n · n!) time.
+
+Backtracking makes the **decision tree** visible — easier to add constraints (duplicates, fixed positions).
+
+---
+
+<MentalModel>
+**Explore, undo, explore:** fill slots left to right:
+
+```
+slot 0: try 1, then 2, then 3
+slot 1: try whatever is left unused
+slot 2: only one choice remains
+```
+
+Each try: **mark used → add to path → recurse → remove → unmark**. Same explore/undo rhythm as subsets, but you must use **every** element exactly once.
+</MentalModel>
+
+---
+
+## Step 2 — Used-array backtracking
+
+<VisualExplanation>
+Tree for `[1, 2, 3]` (depth = slot being filled):
+
+```
+                 []
+        /        |        \
+      [1]        [2]       [3]
+     /  \       /  \      /  \
+  [1,2][1,3] [2,1][2,3][3,1][3,2]
+    |    |     |    |     |    |
+ [1,2,3] ... (6 leaves total)
+```
+</VisualExplanation>
+
+```java
+void permute(int[] nums, boolean[] used, List<Integer> path, List<List<Integer>> ans) {
+    if (path.size() == nums.length) {
+        ans.add(new ArrayList<>(path));
+        return;
+    }
+    for (int i = 0; i < nums.length; i++) {
+        if (used[i]) continue;
+        used[i] = true;
+        path.add(nums[i]);
+        permute(nums, used, path, ans);
+        path.remove(path.size() - 1);
+        used[i] = false;   // undo
+    }
+}
+```
+
+<StepWalkthrough>
+1. **Base case:** `path.size() == n` → save a copy.
+2. **Try each index** `i` not yet used.
+3. **Choose:** mark `used[i]`, add to path.
+4. **Recurse** to fill the next slot.
+5. **Undo:** remove from path, unmark `used[i]`.
+</StepWalkthrough>
+
+<Visualizer initial={`import java.util.*;
+
+class Main {
+    static List<List<Integer>> ans = new ArrayList<>();
+
+    public static void permute(int[] nums, boolean[] used, List<Integer> path) {
+        if (path.size() == nums.length) {
+            ans.add(new ArrayList<>(path));
+            return;
+        }
+        for (int i = 0; i < nums.length; i++) {
+            if (used[i]) continue;
+            used[i] = true;
+            path.add(nums[i]);
+            permute(nums, used, path);
+            path.remove(path.size() - 1);
+            used[i] = false;
+        }
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {1, 2, 3};
+        permute(nums, new boolean[nums.length], new ArrayList<>());
+        System.out.println(ans);
+    }
+}`} />
+
+<IterationTrace
+  steps={[
+    { label: "Choose 1", lines: ["path=[1], used=[T,F,F]"] },
+    { label: "Choose 2", lines: ["path=[1,2], used=[T,T,F]"] },
+    { label: "Choose 3", lines: ["path=[1,2,3] → save", "undo 3, undo 2"] },
+    { label: "Choose 3 next", lines: ["path=[1,3], used=[T,F,T]", "then 2 → save [1,3,2]"] },
+    { label: "Back to root", lines: ["try starting with 2, then 3 … total 6 permutations"] },
+  ]}
+/>
+
+---
+
+## Permutations with duplicates
+
+Sort first. At each depth, **skip** an element if it equals the previous one and the previous was not used (same-level duplicate):
+
+```java
+if (i > 0 && nums[i] == nums[i - 1] && !used[i - 1]) continue;
+```
+
+<MemoryVisualization>
+{`nums = [1, 1, 2] sorted
+
+At slot 0: pick index 0 (first 1)
+At slot 0 again: skip index 1 because nums[1]==nums[0] and !used[0] is false
+               (would duplicate [1,…] starts)`}
+</MemoryVisualization>
+
+<CommonMistakes>
+- **Forgetting to reset `used[i]`** after backtrack — dead branches everywhere.
+- **Saving `path` without copying** — same bug as subsets.
+- **Duplicate skip at wrong depth** — dedupe only among **siblings**, not across levels.
+- **Confusing permutations with subsets** — permutations use all n elements; subsets may use fewer.
+</CommonMistakes>
+
+<MiniChallenge>
+List all permutations of `[1, 2]` by hand using the tree. How many? (Answer: **2** — `[1,2]` and `[2,1]`.)
+</MiniChallenge>
+
+<LessonRecap>
+- **Permutations** = every ordering; n! results.
+- **Used array** tracks which elements are in the current path.
+- **Pattern:** choose → recurse → undo (both path and used flag).
+- **Duplicates:** sort + skip equal unused siblings.
+</LessonRecap>
+
+<Complexity
+  rows={[
+    { operation: "All permutations", time: "O(n · n!)", space: "O(n)" },
+    { operation: "Permutations with dedupe", time: "O(n · n!)", space: "O(n)" },
+    { operation: "Next permutation (in-place)", time: "O(n)", space: "O(1)" },
+    { operation: "k-th permutation directly", time: "O(n²)", space: "O(n)", notes: "Factorial number system" },
+  ]}
+/>
+
+<Quiz
+  question="When do we save a permutation in the used-array approach?"
+  options={[
+    "Every time we add an element",
+    "When path.size() equals nums.length",
+    "When used[i] is true for all i",
+    "At the start of each loop"
+  ]}
+  answer={1}
+  hint="A permutation must contain all n elements exactly once."
+/>
+
+<Practice
+  problems={[
+    { n: 1, name: "Permutations", slug: "permutations", difficulty: "Medium", list: "NC 150" },
+    { n: 2, name: "Permutations II", slug: "permutations-ii", difficulty: "Medium" },
+    { n: 3, name: "Next Permutation", slug: "next-permutation", difficulty: "Medium" },
+    { n: 4, name: "Permutation Sequence", slug: "permutation-sequence", difficulty: "Hard" },
+    { n: 5, name: "Permutation in String", slug: "permutation-in-string", difficulty: "Medium", list: "NC 150" },
+  ]}
+/>

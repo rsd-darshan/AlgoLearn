@@ -1,0 +1,264 @@
+---
+title: Tree Basics
+description: Terminology, TreeNode class, and height.
+chapter: 06-trees
+slug: tree-basics
+---
+
+# Tree Basics
+
+<LessonObjective>
+
+By the end of this lesson you will:
+
+- Picture a **binary tree** like a **family tree** with one ancestor (root) and branching descendants
+- Read vocabulary: root, leaf, depth, height, subtree
+- Write a `TreeNode` class and see how nodes live on the **heap**
+- Count nodes and compute height — first with brute force intuition, then with recursion
+- Know when call-stack memory becomes a real concern
+
+</LessonObjective>
+
+<BeginnerIntuition>
+
+A **tree** is not a circle of friends — there are no loops. Think of one starting person at the top (**root**). Each person can have up to two children (**left** and **right**). Every path walks **downward** from parent to child, like branches on a real tree or generations on a family chart.
+
+If you can draw who is parent to whom without arrows going back up and forming a cycle, you have a tree.
+
+</BeginnerIntuition>
+
+<VisualExplanation>
+
+Family-tree picture for this tree (numbers are `val`):
+
+```
+        1          ← root (great-grandparent)
+       / \
+      2   3        ← children
+     / \
+    4   5          ← leaves (no children below them)
+```
+
+- **Root** — node `1`, the only one with no parent above it
+- **Leaf** — `4`, `5`, and `3` (no left/right children)
+- **Depth** of `4` — steps from root: `1 → 2 → 4` → depth **2**
+- **Height** of a node — longest path **down** to a leaf. Leaf height is **0**. Root height here is **2**
+- **Subtree** — node `2` plus everything below it (`4` and `5`)
+
+</VisualExplanation>
+
+<MentalModel>
+
+**Branching paths, one way down.** From any node you can only move to children, never back to a parent in the same walk. Problems often ask: "What is true at this node if I already know the answer for my left and right subtrees?" That is recursion on a tree.
+
+</MentalModel>
+
+---
+
+## The `TreeNode` class
+
+Each node is a small object on the heap with a value and two references (which may be `null`):
+
+```java
+class TreeNode {
+    int val;
+    TreeNode left, right;
+    TreeNode(int v) { this.val = v; }
+}
+```
+
+<MemoryVisualization>
+
+{`Heap (conceptual):
+
+  root ──► TreeNode { val=1, left=──► TreeNode { val=2, ... }, right=──► TreeNode { val=3, ... } }
+
+  TreeNode { val=2 } lives at its own address. root.left stores that address.
+  null means "no child here" — not zero, not an empty node object.`}
+
+</MemoryVisualization>
+
+---
+
+## Brute force: count every node by hand
+
+Before code, trace the tree above:
+
+1. Start at `1` — count **1**
+2. Visit `2` — count **2**
+3. Visit `4` — count **3**
+4. Back up, visit `5` — count **4**
+5. Visit `3` — count **5**
+
+**Answer: 5 nodes.** Any correct program must visit each node once → **O(n)** time.
+
+---
+
+## Recursive count (the pattern you will reuse)
+
+```java
+int count(TreeNode root) {
+    if (root == null) return 0;                          // empty subtree
+    return 1 + count(root.left) + count(root.right);     // me + both sides
+}
+```
+
+**Base case:** `null` → 0 nodes.  
+**Recursive case:** trust `count` on left and right, add 1 for `root`.
+
+<StepWalkthrough>
+
+**Call `count` on the example tree**
+
+1. `count(1)` needs `count(2)` and `count(3)`
+2. `count(2)` needs `count(4)` and `count(5)` → each returns `1` → `count(2) = 1 + 1 + 1 = 3`
+3. `count(3)` has no children → `1`
+4. `count(1) = 1 + 3 + 1 = 5`
+
+</StepWalkthrough>
+
+<IterationTrace
+  steps={[
+    {
+      label: "Frame: count(4)",
+      lines: [
+        "root is not null",
+        "left = null → 0",
+        "right = null → 0",
+        "return 1 + 0 + 0 = 1",
+      ],
+    },
+    {
+      label: "Frame: count(2)",
+      lines: [
+        "left = count(4) = 1",
+        "right = count(5) = 1",
+        "return 1 + 1 + 1 = 3",
+      ],
+    },
+    {
+      label: "Frame: count(1)",
+      lines: [
+        "left = count(2) = 3",
+        "right = count(3) = 1",
+        "return 1 + 3 + 1 = 5",
+      ],
+    },
+  ]}
+/>
+
+<Visualizer initial={`class TreeNode {
+    int val;
+    TreeNode left, right;
+    TreeNode(int v) { val = v; }
+}
+
+class Main {
+    public static int height(TreeNode root) {
+        if (root == null) return -1;
+        return 1 + Math.max(height(root.left), height(root.right));
+    }
+
+    public static int count(TreeNode root) {
+        if (root == null) return 0;
+        return 1 + count(root.left) + count(root.right);
+    }
+
+    public static void main(String[] args) {
+        TreeNode root = new TreeNode(1);
+        root.left = new TreeNode(2);
+        root.right = new TreeNode(3);
+        root.left.left = new TreeNode(4);
+        root.left.right = new TreeNode(5);
+        System.out.println("count=" + count(root));
+        System.out.println("height=" + height(root));
+    }
+}`} />
+
+Open the **Heap** tab while stepping — you will see each `TreeNode` as its own object and references forming the family shape.
+
+---
+
+## Height vs max depth (two common definitions)
+
+Interview sites mix these names. Know both:
+
+```java
+// Height: empty tree = -1, leaf = 0
+int height(TreeNode root) {
+    if (root == null) return -1;
+    return 1 + Math.max(height(root.left), height(root.right));
+}
+
+// Max depth: empty tree = 0, leaf = 1  (LeetCode "Maximum Depth")
+int maxDepth(TreeNode root) {
+    if (root == null) return 0;
+    return 1 + Math.max(maxDepth(root.left), maxDepth(root.right));
+}
+```
+
+For our example, **height = 2** and **max depth = 3**. Same tree — different base case on `null`.
+
+<Note title="Depth vs height direction">
+
+**Depth** grows from the **root down** (how far below the top). **Height** grows from a node **down to the deepest leaf** (how tall the branch below you is). Do not swap them in conversation or on exams.
+
+</Note>
+
+<Complexity
+  rows={[
+    { operation: "Visit every node (count, invert, etc.)", time: "O(n)", space: "O(h)", notes: "h = height; stack frames" },
+    { operation: "Height / max depth", time: "O(n)", space: "O(h)" },
+    { operation: "Balanced check", time: "O(n)", space: "O(h)" },
+    { operation: "Skewed tree (linked-list shape)", time: "O(n)", space: "O(n)", notes: "h = n, recursion depth risk" },
+  ]}
+/>
+
+<CommonMistakes>
+
+- **Forgetting `if (root == null)`** — every recursive tree function needs a base case for an empty subtree
+- **Confusing height and depth** — depth from root; height from node to deepest descendant
+- **Assuming the tree is balanced** — worst case is a straight line; recursion uses **O(n)** stack frames
+- **Returning height of `null` as 0 in one function and -1 in another** — pick the definition the problem uses
+
+</CommonMistakes>
+
+<MiniChallenge>
+
+Draw this tree on paper: root `10`, left child `5`, right child `15`, left-left `2`.  
+(a) How many nodes? (b) Height with empty = -1? (c) Which nodes are leaves?
+
+<RevealAnswer title="Answers">
+(a) 4 nodes  
+(b) Height 2 (path `10 → 5 → 2` has two edges below root)  
+(c) Leaves: `2` and `15`
+</RevealAnswer>
+
+</MiniChallenge>
+
+<Quiz
+  question="For a skewed tree with n nodes in a straight line, what is the recursion stack space for a full traversal?"
+  options={["O(1)", "O(log n)", "O(n)", "O(n²)"]}
+  answer={2}
+  hint="Each node sits on the call stack until its only child returns."
+/>
+
+<LessonRecap>
+
+- Trees are **hierarchical branching structures** — family-tree mental model, no cycles
+- `TreeNode` uses **left/right references** on the heap; `null` means missing child
+- Most tree functions = **base case on null** + **combine answers from subtrees**
+- Full traversal is **O(n)** time; space is **O(h)** for recursion ( **O(n)** when skewed )
+- **Height** and **max depth** differ only in how they count the empty tree
+
+</LessonRecap>
+
+<Practice
+  problems={[
+    { n: 1, name: "Maximum Depth of Binary Tree", slug: "maximum-depth-of-binary-tree", difficulty: "Easy", list: "NC 150" },
+    { n: 2, name: "Diameter of Binary Tree", slug: "diameter-of-binary-tree", difficulty: "Easy", list: "NC 150" },
+    { n: 3, name: "Balanced Binary Tree", slug: "balanced-binary-tree", difficulty: "Easy", list: "NC 150" },
+    { n: 4, name: "Same Tree", slug: "same-tree", difficulty: "Easy", list: "NC 150" },
+    { n: 5, name: "Invert Binary Tree", slug: "invert-binary-tree", difficulty: "Easy", list: "NC 150" },
+  ]}
+/>

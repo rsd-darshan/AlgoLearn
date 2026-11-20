@@ -1,0 +1,227 @@
+---
+title: Union-Find
+description: Disjoint set union with path compression.
+chapter: 08-graphs
+slug: union-find
+---
+
+# Union-Find (Disjoint Set Union)
+
+<LessonObjective>
+
+By the end of this lesson you will:
+
+- Group cities into **connected regions** with `find` and `union`
+- Implement **path compression** and **union by rank**
+- Count components faster than repeated full BFS when only merging matters
+- Use DSU in **Kruskal MST** and **redundant connection** problems
+- See the `parent[]` array in memory
+
+</LessonObjective>
+
+<BeginnerIntuition>
+
+Imagine `n` cities, each in its own province. When a new **road** connects two cities, you merge their provinces into one.
+
+**Union-Find** answers:
+
+- **find(city)** — which province leader represents this city?
+- **union(a, b)** — merge the provinces of `a` and `b`
+
+With two tricks (path compression + union by rank), almost every operation is effectively **constant time**.
+
+</BeginnerIntuition>
+
+<VisualExplanation>
+
+`n = 5`, unions: `(0,1)`, `(1,2)`, `(3,4)`
+
+```
+Initial:  0  1  2  3  4   (each parent points to self)
+
+After unions:
+  province A: {0,1,2}   leader maybe 0
+  province B: {3,4}       leader maybe 3
+```
+
+Two components → answer `2` for "how many provinces?"
+
+</VisualExplanation>
+
+<MentalModel>
+
+**Pointer parent array.** `parent[i]` tells which node is `i`'s boss. Follow pointers until `parent[x] == x` — that boss is the **representative**. `union` makes one boss point to the other.
+
+</MentalModel>
+
+---
+
+## Brute force: BFS after every new road
+
+Each `union` could run BFS over all cities — **O(V + E)** per road. With many roads that hurts.
+
+Union-Find merges in **~O(1)** amortized per road.
+
+---
+
+## Implementation
+
+```java
+class DSU {
+    int[] parent, rank;
+
+    DSU(int n) {
+        parent = new int[n];
+        rank = new int[n];
+        for (int i = 0; i < n; i++) parent[i] = i;
+    }
+
+    int find(int x) {
+        if (parent[x] != x) parent[x] = find(parent[x]);  // path compression
+        return parent[x];
+    }
+
+    boolean union(int x, int y) {
+        int rx = find(x), ry = find(y);
+        if (rx == ry) return false;                       // already same province
+        if (rank[rx] < rank[ry]) { int t = rx; rx = ry; ry = t; }
+        parent[ry] = rx;
+        if (rank[rx] == rank[ry]) rank[rx]++;
+        return true;
+    }
+}
+```
+
+<Visualizer initial={`class DSU {
+    int[] parent;
+    DSU(int n) {
+        parent = new int[n];
+        for (int i = 0; i < n; i++) parent[i] = i;
+    }
+    int find(int x) {
+        if (parent[x] != x) parent[x] = find(parent[x]);
+        return parent[x];
+    }
+    boolean union(int x, int y) {
+        int rx = find(x), ry = find(y);
+        if (rx == ry) return false;
+        parent[rx] = ry;
+        return true;
+    }
+}
+
+class Main {
+    public static void main(String[] args) {
+        int n = 5;
+        int[][] edges = {{0, 1}, {1, 2}, {3, 4}};
+        DSU dsu = new DSU(n);
+        for (int[] e : edges) dsu.union(e[0], e[1]);
+
+        java.util.Set<Integer> roots = new java.util.HashSet<>();
+        for (int i = 0; i < n; i++) roots.add(dsu.find(i));
+        System.out.println(roots.size());
+    }
+}`} />
+
+<MemoryVisualization>
+
+{`parent[] array (length n):
+
+  index:  0  1  2  3  4
+  after:  2  2  2  4  4   (example layout — all point to rep)
+
+Two int[] arrays: parent and rank — O(n) space total.
+find walks pointers; compression flattens tree for next time.`}
+
+</MemoryVisualization>
+
+<StepWalkthrough>
+
+**find(0) with path compression**
+
+1. `parent[0]` might point to `1`, `1` to `2`, `2` to `2` (representative)
+2. On return, set `parent[0] = 2` and `parent[1] = 2` — next `find(0)` is one hop
+
+</StepWalkthrough>
+
+<IterationTrace
+  steps={[
+    {
+      label: "union(0, 1)",
+      lines: ["find(0)=0, find(1)=1", "different → parent[1]=0 (or rank logic)", "one province"],
+    },
+    {
+      label: "union(1, 2)",
+      lines: ["find(1) and find(2) share rep after link", "province {0,1,2}"],
+    },
+    {
+      label: "union(3, 4)",
+      lines: ["separate province {3,4}", "total 2 roots when counting"],
+    },
+  ]}
+/>
+
+---
+
+## Why interviewers love DSU
+
+- **Connected components** online as edges arrive
+- **Kruskal MST** — sort roads, `union` if endpoints in different provinces
+- **Redundant connection** — first edge where `union` returns `false` is the duplicate
+- **Accounts merge** — map emails to indices, union shared accounts
+
+<Complexity
+  rows={[
+    { operation: "find / union (optimized)", time: "O(α(n))", space: "O(n)", notes: "α = inverse Ackermann; tiny" },
+    { operation: "find / union (naive)", time: "O(n)", space: "O(n)" },
+    { operation: "BFS per edge added", time: "O(E·(V+E))", space: "O(V)" },
+    { operation: "Kruskal MST", time: "O(E log E)", space: "O(V)" },
+  ]}
+/>
+
+<CommonMistakes>
+
+- **Skipping initialization** — every `parent[i] = i` at start
+- **Union without find** — always `union(find(x), find(y))`
+- **Off-by-one on n** — if cities are `1..n`, either use size `n+1` or map to `0..n-1`
+- **Deep recursion on find** — switch to iterative find on huge chains if stack is tight
+
+</CommonMistakes>
+
+<MiniChallenge>
+
+`n=4`, edges `(0,1), (2,3), (1,2)`. How many provinces after all unions?
+
+<RevealAnswer title="Answer">
+**1 province** — all four cities connected.
+</RevealAnswer>
+
+</MiniChallenge>
+
+<Quiz
+  question="union(3, 3) on a DSU should return what?"
+  options={["true", "false", "0", "throws"]}
+  answer={1}
+  hint="find(3) equals find(3) — already in the same set."
+/>
+
+<LessonRecap>
+
+- DSU tracks **merging provinces** with `parent[]`
+- **Path compression** + **union by rank** → near O(1) per op
+- Better than repeated BFS when you only need connectivity
+- Kruskal and redundant edge = classic patterns
+- Initialize **n** separate parents before any union
+
+</LessonRecap>
+
+<Practice
+  problems={[
+    { n: 1, name: "Number of Provinces", slug: "number-of-provinces", difficulty: "Medium" },
+    { n: 2, name: "Redundant Connection", slug: "redundant-connection", difficulty: "Medium", list: "NC 150" },
+    { n: 3, name: "Number of Connected Components in an Undirected Graph", slug: "number-of-connected-components-in-an-undirected-graph", difficulty: "Medium", list: "NC 150" },
+    { n: 4, name: "Graph Valid Tree", slug: "graph-valid-tree", difficulty: "Medium", list: "NC 150" },
+    { n: 5, name: "Accounts Merge", slug: "accounts-merge", difficulty: "Medium" },
+    { n: 6, name: "Most Stones Removed with Same Row or Column", slug: "most-stones-removed-with-same-row-or-column", difficulty: "Medium" },
+  ]}
+/>

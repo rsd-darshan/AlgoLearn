@@ -1,0 +1,333 @@
+---
+title: Solutions
+description: Optimal Java solutions for every problem wired in this chapter.
+chapter: 03-linked-lists
+slug: solutions
+---
+
+# Linked Lists — Solutions
+
+```java
+class ListNode {
+    int val;
+    ListNode next;
+    ListNode(int v) { val = v; }
+    ListNode(int v, ListNode n) { val = v; next = n; }
+}
+```
+
+## Singly Linked List
+
+<Solution n={1} name="Reverse Linked List" slug="reverse-linked-list" difficulty="Easy" time="O(n)" space="O(1)" list="NC 150" idea="Three pointers — prev, curr, next.">
+
+```java
+ListNode reverseList(ListNode head) {
+    ListNode prev = null, curr = head;
+    while (curr != null) {
+        ListNode next = curr.next;
+        curr.next = prev;
+        prev = curr;
+        curr = next;
+    }
+    return prev;
+}
+```
+</Solution>
+
+<Solution n={2} name="Merge Two Sorted Lists" slug="merge-two-sorted-lists" difficulty="Easy" time="O(n + m)" space="O(1)" list="NC 150" idea="Dummy head; splice smaller front each step.">
+
+```java
+ListNode mergeTwoLists(ListNode a, ListNode b) {
+    ListNode dummy = new ListNode(0), tail = dummy;
+    while (a != null && b != null) {
+        if (a.val <= b.val) { tail.next = a; a = a.next; }
+        else { tail.next = b; b = b.next; }
+        tail = tail.next;
+    }
+    tail.next = (a != null) ? a : b;
+    return dummy.next;
+}
+```
+</Solution>
+
+<Solution n={3} name="Reorder List" slug="reorder-list" difficulty="Medium" time="O(n)" space="O(1)" list="NC 150" idea="Find middle, reverse second half, interleave.">
+
+```java
+void reorderList(ListNode head) {
+    ListNode slow = head, fast = head;
+    while (fast != null && fast.next != null) { slow = slow.next; fast = fast.next.next; }
+    ListNode prev = null, curr = slow.next;
+    slow.next = null;
+    while (curr != null) {
+        ListNode next = curr.next;
+        curr.next = prev;
+        prev = curr;
+        curr = next;
+    }
+    ListNode a = head, b = prev;
+    while (b != null) {
+        ListNode an = a.next, bn = b.next;
+        a.next = b;
+        b.next = an;
+        a = an;
+        b = bn;
+    }
+}
+```
+</Solution>
+
+<Solution n={4} name="Remove Nth Node From End of List" slug="remove-nth-node-from-end-of-list" difficulty="Medium" time="O(n)" space="O(1)" list="NC 150" idea="Two-pointer gap of n+1, use a dummy head.">
+
+```java
+ListNode removeNthFromEnd(ListNode head, int n) {
+    ListNode dummy = new ListNode(0, head);
+    ListNode fast = dummy, slow = dummy;
+    for (int i = 0; i <= n; i++) fast = fast.next;
+    while (fast != null) { fast = fast.next; slow = slow.next; }
+    slow.next = slow.next.next;
+    return dummy.next;
+}
+```
+</Solution>
+
+<Solution n={5} name="Copy List with Random Pointer" slug="copy-list-with-random-pointer" difficulty="Medium" time="O(n)" space="O(1)" list="NC 150" idea="Weave clones inline (A → A' → B → B' …), then split.">
+
+```java
+class Node { int val; Node next, random; Node(int v) { val = v; } }
+
+Node copyRandomList(Node head) {
+    if (head == null) return null;
+    for (Node c = head; c != null; c = c.next.next) {
+        Node clone = new Node(c.val);
+        clone.next = c.next;
+        c.next = clone;
+    }
+    for (Node c = head; c != null; c = c.next.next) {
+        c.next.random = c.random != null ? c.random.next : null;
+    }
+    Node dummy = new Node(0), tail = dummy;
+    for (Node c = head; c != null; c = c.next) {
+        tail.next = c.next;
+        tail = tail.next;
+        c.next = c.next.next;
+    }
+    return dummy.next;
+}
+```
+</Solution>
+
+<Solution n={6} name="Add Two Numbers" slug="add-two-numbers" difficulty="Medium" time="O(n + m)" space="O(max(n, m))" list="NC 150" idea="Schoolbook addition with carry.">
+
+```java
+ListNode addTwoNumbers(ListNode a, ListNode b) {
+    ListNode dummy = new ListNode(0), tail = dummy;
+    int carry = 0;
+    while (a != null || b != null || carry > 0) {
+        int sum = carry + (a != null ? a.val : 0) + (b != null ? b.val : 0);
+        carry = sum / 10;
+        tail.next = new ListNode(sum % 10);
+        tail = tail.next;
+        if (a != null) a = a.next;
+        if (b != null) b = b.next;
+    }
+    return dummy.next;
+}
+```
+</Solution>
+
+<Solution n={7} name="LRU Cache" slug="lru-cache" difficulty="Medium" time="O(1) per op" space="O(capacity)" list="NC 150" idea="HashMap + doubly-linked list; LinkedHashMap is the shortcut.">
+
+```java
+class LRUCache extends LinkedHashMap<Integer, Integer> {
+    private final int cap;
+    LRUCache(int capacity) {
+        super(capacity, 0.75f, true);
+        cap = capacity;
+    }
+    public int get(int key) { return super.getOrDefault(key, -1); }
+    public void put(int key, int value) { super.put(key, value); }
+    protected boolean removeEldestEntry(Map.Entry<Integer, Integer> e) {
+        return size() > cap;
+    }
+}
+```
+</Solution>
+
+<Solution n={8} name="Merge k Sorted Lists" slug="merge-k-sorted-lists" difficulty="Hard" time="O(n log k)" space="O(k)" list="NC 150" idea="Min-heap of current heads.">
+
+```java
+ListNode mergeKLists(ListNode[] lists) {
+    PriorityQueue<ListNode> pq = new PriorityQueue<>((a, b) -> a.val - b.val);
+    for (ListNode h : lists) if (h != null) pq.offer(h);
+    ListNode dummy = new ListNode(0), tail = dummy;
+    while (!pq.isEmpty()) {
+        ListNode n = pq.poll();
+        tail.next = n;
+        tail = n;
+        if (n.next != null) pq.offer(n.next);
+    }
+    return dummy.next;
+}
+```
+</Solution>
+
+## Reverse List
+
+<Solution n={9} name="Reverse Linked List II" slug="reverse-linked-list-ii" difficulty="Medium" time="O(n)" space="O(1)" idea="Reverse the m..n segment in place; iterative front-insert.">
+
+```java
+ListNode reverseBetween(ListNode head, int left, int right) {
+    ListNode dummy = new ListNode(0, head), prev = dummy;
+    for (int i = 1; i < left; i++) prev = prev.next;
+    ListNode curr = prev.next;
+    for (int i = 0; i < right - left; i++) {
+        ListNode nxt = curr.next;
+        curr.next = nxt.next;
+        nxt.next = prev.next;
+        prev.next = nxt;
+    }
+    return dummy.next;
+}
+```
+</Solution>
+
+<Solution n={10} name="Reverse Nodes in k-Group" slug="reverse-nodes-in-k-group" difficulty="Hard" time="O(n)" space="O(1)" list="NC 150" idea="Reverse k at a time; stop when a group has fewer than k nodes.">
+
+```java
+ListNode reverseKGroup(ListNode head, int k) {
+    ListNode dummy = new ListNode(0, head), groupPrev = dummy;
+    while (true) {
+        ListNode kth = groupPrev;
+        for (int i = 0; i < k && kth != null; i++) kth = kth.next;
+        if (kth == null) break;
+        ListNode groupNext = kth.next, prev = groupNext, curr = groupPrev.next;
+        while (curr != groupNext) {
+            ListNode tmp = curr.next;
+            curr.next = prev;
+            prev = curr;
+            curr = tmp;
+        }
+        ListNode tail = groupPrev.next;
+        groupPrev.next = kth;
+        groupPrev = tail;
+    }
+    return dummy.next;
+}
+```
+</Solution>
+
+<Solution n={11} name="Palindrome Linked List" slug="palindrome-linked-list" difficulty="Easy" time="O(n)" space="O(1)" idea="Reverse second half in place, compare halves.">
+
+```java
+boolean isPalindrome(ListNode head) {
+    ListNode slow = head, fast = head;
+    while (fast != null && fast.next != null) { slow = slow.next; fast = fast.next.next; }
+    ListNode prev = null;
+    while (slow != null) { ListNode n = slow.next; slow.next = prev; prev = slow; slow = n; }
+    while (prev != null) {
+        if (prev.val != head.val) return false;
+        prev = prev.next; head = head.next;
+    }
+    return true;
+}
+```
+</Solution>
+
+<Solution n={12} name="Swap Nodes in Pairs" slug="swap-nodes-in-pairs" difficulty="Medium" time="O(n)" space="O(1)" idea="Use a prev pointer; rewire (prev → b → a → c) at each pair.">
+
+```java
+ListNode swapPairs(ListNode head) {
+    ListNode dummy = new ListNode(0, head), prev = dummy;
+    while (prev.next != null && prev.next.next != null) {
+        ListNode a = prev.next, b = a.next;
+        a.next = b.next;
+        b.next = a;
+        prev.next = b;
+        prev = a;
+    }
+    return dummy.next;
+}
+```
+</Solution>
+
+## Cycle Detection
+
+<Solution n={13} name="Linked List Cycle" slug="linked-list-cycle" difficulty="Easy" time="O(n)" space="O(1)" list="NC 150" idea="Floyd's tortoise and hare.">
+
+```java
+boolean hasCycle(ListNode head) {
+    ListNode slow = head, fast = head;
+    while (fast != null && fast.next != null) {
+        slow = slow.next;
+        fast = fast.next.next;
+        if (slow == fast) return true;
+    }
+    return false;
+}
+```
+</Solution>
+
+<Solution n={14} name="Linked List Cycle II" slug="linked-list-cycle-ii" difficulty="Medium" time="O(n)" space="O(1)" idea="Meet, then reset slow to head and walk both by 1.">
+
+```java
+ListNode detectCycle(ListNode head) {
+    ListNode slow = head, fast = head;
+    while (fast != null && fast.next != null) {
+        slow = slow.next;
+        fast = fast.next.next;
+        if (slow == fast) {
+            ListNode p = head;
+            while (p != slow) { p = p.next; slow = slow.next; }
+            return p;
+        }
+    }
+    return null;
+}
+```
+</Solution>
+
+<Solution n={15} name="Find the Duplicate Number" slug="find-the-duplicate-number" difficulty="Medium" time="O(n)" space="O(1)" list="NC 150" idea="Treat indices as a linked list; Floyd's cycle detection finds the duplicate.">
+
+```java
+int findDuplicate(int[] nums) {
+    int slow = nums[0], fast = nums[0];
+    do { slow = nums[slow]; fast = nums[nums[fast]]; } while (slow != fast);
+    slow = nums[0];
+    while (slow != fast) { slow = nums[slow]; fast = nums[fast]; }
+    return slow;
+}
+```
+</Solution>
+
+<Solution n={16} name="Happy Number" slug="happy-number" difficulty="Easy" time="O(log n)" space="O(1)" list="NC 150" idea="Cycle detection on the square-digit-sum sequence.">
+
+```java
+boolean isHappy(int n) {
+    int slow = n, fast = next(n);
+    while (fast != 1 && slow != fast) {
+        slow = next(slow);
+        fast = next(next(fast));
+    }
+    return fast == 1;
+}
+int next(int n) {
+    int sum = 0;
+    while (n > 0) { int d = n % 10; sum += d * d; n /= 10; }
+    return sum;
+}
+```
+</Solution>
+
+<Solution n={17} name="Middle of the Linked List" slug="middle-of-the-linked-list" difficulty="Easy" time="O(n)" space="O(1)" idea="Slow / fast pointers.">
+
+```java
+ListNode middleNode(ListNode head) {
+    ListNode slow = head, fast = head;
+    while (fast != null && fast.next != null) {
+        slow = slow.next;
+        fast = fast.next.next;
+    }
+    return slow;
+}
+```
+</Solution>

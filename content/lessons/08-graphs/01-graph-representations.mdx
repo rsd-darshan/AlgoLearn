@@ -1,0 +1,215 @@
+---
+title: Graph Representations
+description: Adjacency list vs matrix.
+chapter: 08-graphs
+slug: graph-representations
+---
+
+# Graph Representations
+
+<LessonObjective>
+
+By the end of this lesson you will:
+
+- Model graphs as **cities (vertices)** and **roads (edges)**
+- Choose between **adjacency list** and **adjacency matrix**
+- Build undirected and weighted lists in Java
+- Use an **edge list** when sorting edges matters
+- Treat grids as **implicit graphs** with on-the-fly neighbors
+
+</LessonObjective>
+
+<BeginnerIntuition>
+
+A **graph** is a map: **cities** are vertices, **roads** are edges. Roads can be one-way (directed) or two-way (undirected). Some roads have **toll weights**.
+
+Before you drive anywhere, you must decide how to store the map in memory — a filing cabinet of neighbor lists (adjacency list) or a giant table "is there a road from A to B?" (adjacency matrix).
+
+</BeginnerIntuition>
+
+<VisualExplanation>
+
+Five cities `0–4`, roads: `0—1`, `0—2`, `1—3`, `2—3`, `3—4`
+
+```
+    0 --- 1
+    |     |
+    2 --- 3 --- 4
+```
+
+Adjacency list (each city → list of neighbors):
+
+| City | Neighbors |
+|------|-----------|
+| 0 | 1, 2 |
+| 1 | 0, 3 |
+| 2 | 0, 3 |
+| 3 | 1, 2, 4 |
+| 4 | 3 |
+
+</VisualExplanation>
+
+<MentalModel>
+
+**Sparse map (few roads)** → adjacency list: space **O(V + E)**, iterate neighbors fast.  
+**Dense map (many roads)** → matrix: **O(1)** "is there an edge?" but **O(V²)** memory.
+
+Interview-sized graphs are almost always **lists**.
+
+</MentalModel>
+
+---
+
+## Brute force: store all edges, search when needed
+
+A plain list of roads `[[0,1], [0,2], ...]` uses little space. To list neighbors of city `2`, scan **every** road — **O(E)** per query. Fine for one pass (Kruskal), slow for repeated neighbor walks (BFS).
+
+---
+
+## Adjacency list (default choice)
+
+<Visualizer initial={`import java.util.*;
+
+class Main {
+    public static void main(String[] args) {
+        int n = 5;
+        Map<Integer, List<Integer>> adj = new HashMap<>();
+        for (int i = 0; i < n; i++) adj.put(i, new ArrayList<>());
+
+        int[][] edges = {{0, 1}, {0, 2}, {1, 3}, {2, 3}, {3, 4}};
+        for (int[] e : edges) {
+            adj.get(e[0]).add(e[1]);
+            adj.get(e[1]).add(e[0]);   // undirected: both directions
+        }
+
+        for (var entry : adj.entrySet()) {
+            System.out.println(entry.getKey() + " -> " + entry.getValue());
+        }
+    }
+}`} />
+
+```java
+Map<Integer, List<Integer>> adj = new HashMap<>();
+for (int i = 0; i < n; i++) adj.put(i, new ArrayList<>());
+
+for (int[] e : edges) {
+    adj.get(e[0]).add(e[1]);
+    adj.get(e[1]).add(e[0]);   // undirected
+}
+```
+
+<MemoryVisualization>
+
+{`Map adj (HashMap object)
+  key 0 → ArrayList object [1, 2]  (separate heap object)
+  key 1 → ArrayList object [0, 3]
+  ...
+
+Each city's neighbor list is its own resizable array.
+Total pointers ≈ 2E for undirected edges.`}
+
+</MemoryVisualization>
+
+<StepWalkthrough>
+
+**Add undirected edge (1, 3)**
+
+1. `adj.get(1).add(3)`
+2. `adj.get(3).add(1)` — missing step #1 cause of wrong BFS on undirected graphs
+
+</StepWalkthrough>
+
+---
+
+## Weighted roads
+
+Store `(neighbor, weight)` pairs:
+
+```java
+Map<Integer, List<int[]>> adj = new HashMap<>();
+adj.computeIfAbsent(u, k -> new ArrayList<>()).add(new int[]{v, w});
+```
+
+---
+
+## Edge list
+
+```java
+List<int[]> edges = new ArrayList<>();
+edges.add(new int[]{u, v, w});
+```
+
+Use when you **sort all roads** (Kruskal MST, checking redundant connection).
+
+---
+
+## Implicit graph: grid as cities
+
+Each cell `(i, j)` is a vertex; up to four neighbors:
+
+```java
+int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+for (int[] d : DIRS) {
+    int ni = i + d[0], nj = j + d[1];
+    if (ni >= 0 && ni < rows && nj >= 0 && nj < cols) {
+        // visit (ni, nj) if allowed
+    }
+}
+```
+
+No `HashMap` needed — neighbors are computed from coordinates.
+
+<Complexity
+  rows={[
+    { operation: "Build adjacency list", time: "O(V + E)", space: "O(V + E)" },
+    { operation: "Build adjacency matrix", time: "O(V²)", space: "O(V²)" },
+    { operation: "List neighbors (list)", time: "O(deg(v))", space: "O(1)" },
+    { operation: "Edge exists? (matrix)", time: "O(1)", space: "O(1)" },
+    { operation: "Scan edge list for neighbors", time: "O(E)", space: "O(1)" },
+  ]}
+/>
+
+<CommonMistakes>
+
+- **One-way edge on undirected road** — add both `(u,v)` and `(v,u)`
+- **Disconnected cities** — algorithms must loop **all** vertices `0..n-1`, not only `0`
+- **`null` neighbor list** — use `adj.getOrDefault(u, List.of())`
+- **Confusing V and E** — `V` vertices, `E` edges; grid has `V = rows × cols`
+
+</CommonMistakes>
+
+<MiniChallenge>
+
+`n = 4`, edges `(0,1), (2,3)` only. How many connected components? Draw the adjacency list.
+
+<RevealAnswer title="Answer">
+**2 components:** `{0,1}` and `{2,3}`. Lists: `0→[1], 1→[0], 2→[3], 3→[2]`.
+</RevealAnswer>
+
+</MiniChallenge>
+
+<Quiz
+  question="For a sparse graph with 10,000 vertices and 20,000 edges, which representation is usually best?"
+  options={["Adjacency matrix", "Adjacency list", "Edge list only", "2D grid"]}
+  answer={1}
+  hint="Matrix needs 10,000² cells; list needs about V + E entries."
+/>
+
+<LessonRecap>
+
+- Graph = **cities + roads**; can be directed, weighted, or a grid
+- **Adjacency list** is the interview default — **O(V + E)** space
+- **Matrix** when you need O(1) edge queries on dense graphs
+- **Edge list** for sorting edges; **implicit** neighbors on grids
+- Undirected edges go **both directions**
+
+</LessonRecap>
+
+<Practice
+  problems={[
+    { n: 1, name: "Find if Path Exists in Graph", slug: "find-if-path-exists-in-graph", difficulty: "Easy" },
+    { n: 2, name: "Clone Graph", slug: "clone-graph", difficulty: "Medium", list: "NC 150" },
+    { n: 3, name: "Number of Provinces", slug: "number-of-provinces", difficulty: "Medium" },
+    { n: 4, name: "Course Schedule", slug: "course-schedule", difficulty: "Medium", list: "NC 150" },
+  ]}
+/>

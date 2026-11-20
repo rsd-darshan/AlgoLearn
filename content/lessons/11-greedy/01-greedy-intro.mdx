@@ -1,0 +1,188 @@
+---
+title: Greedy Strategy
+description: When greedy works and proof sketches.
+chapter: 11-greedy
+slug: greedy-intro
+---
+
+# Greedy Strategy
+
+<LessonObjective>
+By the end of this lesson you will understand **greedy algorithms**: at each step, make the **best local choice now** and never look back. We start with brute-force "try all options," then see when one simple rule (Kadane's) beats them all.
+</LessonObjective>
+
+<BeginnerIntuition>
+Imagine walking along a number line of daily profits and losses: `[-2, 1, -3, 4, -1, 2, 1, -5, 4]`.
+
+You want the **maximum sum of any contiguous block** (a subarray).
+
+Brute force: check every start and every end — O(n²) or O(n³) subarrays.
+
+Greedy idea: at each position, ask one question only:
+
+> *"Should I extend yesterday's run, or start fresh here?"*
+
+Pick whichever gives the bigger sum **right now**. Never revisit old decisions.
+</BeginnerIntuition>
+
+---
+
+## Step 1 — Brute force (check every subarray)
+
+```java
+int maxSubArrayBrute(int[] nums) {
+    int best = nums[0];
+    for (int start = 0; start < nums.length; start++) {
+        int sum = 0;
+        for (int end = start; end < nums.length; end++) {
+            sum += nums[end];
+            best = Math.max(best, sum);
+        }
+    }
+    return best;
+}
+```
+
+For our example, the best subarray is `[4, -1, 2, 1]` with sum **6**.
+
+<IterationTrace
+  steps={[
+    { label: "start=0", lines: ["sums: -2, -1, -4, 0, -1, 1, 2, -3, 1 → best so far 2"] },
+    { label: "start=3", lines: ["sums: 4, 3, 5, 6 → best becomes 6"] },
+    { label: "Result", lines: ["Maximum subarray sum = 6"] },
+  ]}
+/>
+
+Works, but slow for long arrays.
+
+---
+
+<MentalModel>
+**Best local choice now:** a greedy algorithm is like eating at a buffet with one plate:
+
+- Each step you add **one** item that looks best **right now**.
+- You never go back to swap something you already put on the plate.
+
+This works only when local best choices **add up** to a global best. When they do not (e.g. coin change with weird denominations), you need DP instead.
+</MentalModel>
+
+---
+
+## Step 2 — Kadane's algorithm (greedy that works)
+
+At index `i`, track:
+
+- **`curr`** — best sum of a subarray **ending at i**
+- **`best`** — best sum seen anywhere so far
+
+```java
+curr = max(nums[i], curr + nums[i])   // extend or restart
+best = max(best, curr)
+```
+
+<VisualExplanation>
+Walk through `[-2, 1, -3, 4, -1, 2, 1, -5, 4]`:
+
+| i | nums[i] | curr (extend or fresh?) | best |
+|---|---------|-------------------------|------|
+| 0 | -2 | -2 | -2 |
+| 1 | 1 | max(1, -2+1)=**1** | 1 |
+| 2 | -3 | max(-3, 1-3)=**-2** | 1 |
+| 3 | 4 | max(4, -2+4)=**4** | 4 |
+| 4 | -1 | max(-1, 4-1)=**3** | 4 |
+| 5 | 2 | max(2, 3+2)=**5** | 5 |
+| 6 | 1 | max(1, 5+1)=**6** | **6** |
+| 7 | -5 | max(-5, 6-5)=**1** | 6 |
+| 8 | 4 | max(4, 1+4)=**5** | 6 |
+</VisualExplanation>
+
+<Visualizer initial={`class Main {
+    public static int maxSubArray(int[] nums) {
+        int best = nums[0], curr = nums[0];
+        for (int i = 1; i < nums.length; i++) {
+            curr = Math.max(nums[i], curr + nums[i]);
+            best = Math.max(best, curr);
+        }
+        return best;
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {-2, 1, -3, 4, -1, 2, 1, -5, 4};
+        System.out.println(maxSubArray(nums));  // 6
+    }
+}`} />
+
+<StepWalkthrough>
+1. Start with `best = curr = nums[0]`.
+2. For each next element: either **start fresh** at `nums[i]` or **extend** the previous run.
+3. Update `best` if `curr` is a new record.
+4. Return `best`.
+</StepWalkthrough>
+
+---
+
+## When greedy fails — coin change
+
+Coins `[1, 3, 4]`, target `6`:
+
+- **Greedy (largest first):** 4 + 1 + 1 = **3 coins**
+- **Optimal:** 3 + 3 = **2 coins**
+
+Greedy picked the best **local** coin (4) but missed the global best. Use **DP** for general coin systems.
+
+<Note title="When to trust greedy">
+Greedy is safe when you can explain *why* a local choice never ruins the future — often with an **exchange argument** ("swap any non-greedy pick for the greedy one without making things worse"). If you cannot sketch that, be suspicious.
+</Note>
+
+<CommonMistakes>
+- **Using greedy on coin change** without canonical denominations (1, 5, 10, 25).
+- **Forgetting to update `best`** inside the loop — only tracking `curr` misses subarrays that ended earlier.
+- **Starting `best` at 0** when all numbers are negative — initialize from `nums[0]`.
+- **Assuming greedy always works** — always test a counterexample mentally.
+</CommonMistakes>
+
+<MiniChallenge>
+Run Kadane's by hand on `[5, -3, 5]`. What is the max subarray sum? (Answer: **7** — the whole array.)
+</MiniChallenge>
+
+<LessonRecap>
+- **Greedy** = best local choice now, no backtracking.
+- **Brute force** checks all subarrays; Kadane's does it in one pass.
+- **Kadane's:** at each index, extend the run or start fresh.
+- Greedy needs proof — coin change shows when it breaks.
+</LessonRecap>
+
+<Complexity
+  rows={[
+    { operation: "Max subarray (brute force)", time: "O(n²)", space: "O(1)" },
+    { operation: "Kadane's algorithm", time: "O(n)", space: "O(1)" },
+    { operation: "Jump game (reach)", time: "O(n)", space: "O(1)" },
+    { operation: "Jump game II", time: "O(n)", space: "O(1)" },
+    { operation: "Gas station", time: "O(n)", space: "O(1)" },
+    { operation: "Huffman coding", time: "O(n log n)", space: "O(n)" },
+  ]}
+/>
+
+<Quiz
+  question="At index i in Kadane's, what does curr represent?"
+  options={[
+    "The sum of the entire array so far",
+    "The best sum of a subarray ending at i",
+    "The best sum anywhere in the array",
+    "The number of positive elements"
+  ]}
+  answer={1}
+  hint="curr is reset or extended each step — it always ends at the current index."
+/>
+
+<Practice
+  problems={[
+    { n: 1, name: "Maximum Subarray", slug: "maximum-subarray", difficulty: "Medium", list: "NC 150" },
+    { n: 2, name: "Jump Game", slug: "jump-game", difficulty: "Medium", list: "NC 150" },
+    { n: 3, name: "Jump Game II", slug: "jump-game-ii", difficulty: "Medium", list: "NC 150" },
+    { n: 4, name: "Gas Station", slug: "gas-station", difficulty: "Medium", list: "NC 150" },
+    { n: 5, name: "Hand of Straights", slug: "hand-of-straights", difficulty: "Medium", list: "NC 150" },
+    { n: 6, name: "Partition Labels", slug: "partition-labels", difficulty: "Medium", list: "NC 150" },
+    { n: 7, name: "Valid Parenthesis String", slug: "valid-parenthesis-string", difficulty: "Medium", list: "NC 150" },
+  ]}
+/>

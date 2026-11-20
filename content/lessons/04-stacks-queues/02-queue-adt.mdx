@@ -1,0 +1,276 @@
+---
+title: Queue ADT
+description: FIFO, circular buffers, and BFS preview.
+chapter: 04-stacks-queues
+slug: queue-adt
+---
+
+# Queue ADT
+
+<LessonObjective>
+By the end of this lesson you will be able to:
+
+- Define a **queue** as a First-In-First-Out (FIFO) collection.
+- Use `ArrayDeque` as a queue with `offer`, `poll`, and `peek`.
+- Contrast queue vs stack with the ticket-line vs plate-stack mental picture.
+- Run a simple **BFS** (breadth-first search) using a queue to visit nodes level by level.
+</LessonObjective>
+
+<BeginnerIntuition>
+Picture people waiting in a **ticket line** at a movie theater. The first person in line gets served first. New people join at the **back**; service happens at the **front**.
+
+That is **FIFO** — **F**irst **I**n, **F**irst **O**ut.
+
+Compare to a stack (plates): stack removes the **newest** item; queue removes the **oldest** item. Same building blocks in Java (`ArrayDeque`), different end:
+
+- **Enqueue** — add to the back (`offer`)
+- **Dequeue** — remove from the front (`poll`)
+- **Peek** — look at the front without removing
+</BeginnerIntuition>
+
+<VisualExplanation>
+```
+  offer(1)  offer(2)  offer(3)
+
+  front                         back
+    ↓                             ↓
+  ┌───┬───┬───┐
+  │ 1 │ 2 │ 3 │
+  └───┴───┴───┘
+    ↑
+  poll() removes 1 first
+
+Queue: oldest leaves first (ticket line)
+Stack: newest leaves first (plate pile)
+```
+</VisualExplanation>
+
+<MentalModel>
+A queue is a **two-ended** structure with restricted access:
+
+- Insert at **tail** (back of the line)
+- Remove from **head** (front of the line)
+
+```java
+Queue<Integer> q = new ArrayDeque<>();
+q.offer(10);         // enqueue at back — person joins line
+q.offer(20);
+int front = q.peek(); // 10 — look at front, don't remove
+int out = q.poll();   // 10 — serve front person
+boolean empty = q.isEmpty();
+```
+
+| Method | Meaning |
+|--------|---------|
+| `offer(x)` | Add `x` to the back (safe — returns false if full on bounded queues) |
+| `poll()` | Remove and return front (`null` if empty) |
+| `peek()` | View front without removing |
+| `isEmpty()` | Is the queue empty? |
+
+**BFS** (breadth-first search) — explore a graph "layer by layer" — always uses a queue. You will see it again in the graphs chapter; here is a gentle preview.
+</MentalModel>
+
+---
+
+## Brute force first: queue with ArrayList
+
+You *can* simulate a queue with `ArrayList`:
+
+```java
+// Slow queue simulation — do NOT use in interviews
+List<Integer> q = new ArrayList<>();
+q.add(1);                    // enqueue at end — O(1)
+q.add(2);
+int front = q.remove(0);     // dequeue from index 0 — O(n)! shifts everything
+```
+
+`remove(0)` shifts every remaining element left — **O(n) per dequeue**. For n items that becomes **O(n²)** total.
+
+`ArrayDeque` uses a circular buffer internally so `offer` and `poll` are **O(1)** amortized. Always prefer it.
+
+---
+
+## Proper queue with ArrayDeque
+
+```java
+Queue<Integer> q = new ArrayDeque<>();
+q.offer(1);
+q.offer(2);
+q.offer(3);
+System.out.println(q.poll());  // 1
+System.out.println(q.poll());  // 2
+System.out.println(q.peek());  // 3
+```
+
+Line by line for one enqueue/dequeue cycle:
+
+1. `offer(1)` — person 1 joins the back of an empty line.
+2. `offer(2)` — person 2 stands behind person 1.
+3. `poll()` — person 1 is served and leaves; front is now 2.
+4. `peek()` — look at person 3 without removing (after another poll, front would be 3).
+
+<IterationTrace
+  steps={[
+    {
+      label: "offer 1, 2, 3 then poll twice",
+      lines: [
+        "after offer(1): queue [1]",
+        "after offer(2): queue [1, 2]",
+        "after offer(3): queue [1, 2, 3]",
+        "poll() → 1, queue [2, 3]",
+        "poll() → 2, queue [3]",
+        "peek() → 3, queue still [3]",
+      ],
+    },
+  ]}
+/>
+
+<StepWalkthrough>
+**Queue operations checklist**
+
+1. Create: `Queue<T> q = new ArrayDeque<>();`
+2. Enqueue: `q.offer(item)` — always at the back.
+3. Dequeue: `q.poll()` — always from the front.
+4. Before `poll`, you may check `!q.isEmpty()` if you want to avoid null.
+5. Loop pattern: `while (!q.isEmpty()) { T x = q.poll(); … }`
+</StepWalkthrough>
+
+---
+
+## BFS preview: visit neighbors in arrival order
+
+BFS asks: "Starting from node 1, visit every reachable node, finishing all neighbors of a node before going deeper."
+
+A queue guarantees **first discovered, first processed** — perfect for level-by-level exploration.
+
+```java
+Queue<Integer> q = new ArrayDeque<>();
+Set<Integer> seen = new HashSet<>();
+q.offer(start);
+seen.add(start);
+
+while (!q.isEmpty()) {
+    int node = q.poll();           // serve front of line
+    for (int neighbor : graph.get(node)) {
+        if (seen.add(neighbor)) {  // first time seeing neighbor?
+            q.offer(neighbor);     // join back of line
+        }
+    }
+}
+```
+
+Key lines:
+
+- `seen.add(start)` — mark start visited **before** processing.
+- `q.poll()` — take the oldest unprocessed node.
+- `seen.add(neighbor)` — returns true only the first time; prevents enqueueing duplicates.
+- `q.offer(neighbor)` — schedule neighbor for later processing.
+
+<IterationTrace
+  steps={[
+    {
+      label: "Graph: 1→{2,3}, 2→{4}, 3→{4,5}, start=1",
+      lines: [
+        "queue [1], seen {1}",
+        "poll 1 → enqueue 2,3 → queue [2,3], seen {1,2,3}",
+        "poll 2 → enqueue 4 → queue [3,4], seen {1,2,3,4}",
+        "poll 3 → 4 already seen, enqueue 5 → queue [4,5]",
+        "poll 4 → no new neighbors",
+        "poll 5 → done",
+        "Visit order: 1, 2, 3, 4, 5",
+      ],
+    },
+  ]}
+/>
+
+<Visualizer initial={`import java.util.*;
+
+class Main {
+    public static void main(String[] args) {
+        Map<Integer, List<Integer>> adj = new HashMap<>();
+        adj.put(1, List.of(2, 3));
+        adj.put(2, List.of(4));
+        adj.put(3, List.of(4, 5));
+        adj.put(4, List.of());
+        adj.put(5, List.of());
+
+        Queue<Integer> q = new ArrayDeque<>();
+        Set<Integer> seen = new HashSet<>();
+        q.offer(1);
+        seen.add(1);
+        StringBuilder order = new StringBuilder();
+        while (!q.isEmpty()) {
+            int node = q.poll();
+            order.append(node).append(' ');
+            for (int nb : adj.get(node)) {
+                if (seen.add(nb)) q.offer(nb);
+            }
+        }
+        System.out.println(order.toString().trim());
+    }
+}`} />
+
+Step through: watch the queue drain from the front while new neighbors join the back. Output should be `1 2 3 4 5`.
+
+<MemoryVisualization>
+{`BFS queue over time (start at 1):
+
+Step 0:  FRONT [1] BACK
+Step 1:  FRONT [2, 3] BACK        (processed 1)
+Step 2:  FRONT [3, 4] BACK        (processed 2)
+Step 3:  FRONT [4, 5] BACK        (processed 3)
+Step 4:  FRONT [5] BACK           (processed 4)
+Step 5:  empty                    (processed 5)`}
+</MemoryVisualization>
+
+<Note title="Deque does double duty">
+`ArrayDeque` can be a **stack** (`push`/`pop` at head) or a **queue** (`offer`/`poll` — offer at tail, poll from head). One class, two ADTs — pick the operations that match your mental model.
+</Note>
+
+<CommonMistakes>
+- **Using `LinkedList` as default queue** — works but allocates a node per element; `ArrayDeque` is faster.
+- **`remove()` vs `poll()`** — `remove()` throws on empty queue; `poll()` returns `null`. Prefer `poll()`.
+- **Marking visited on dequeue instead of enqueue** — in BFS, mark **when you add to the queue**, or you may enqueue the same node many times.
+- **Confusing queue with stack** — if you `push` instead of `offer`, you are building a stack, not a queue.
+</CommonMistakes>
+
+<MiniChallenge>
+Start with empty queue. Perform: offer(A), offer(B), poll(), offer(C), peek(), poll(), poll(). Write the queue contents after each step and what peek/poll return.
+
+<RevealAnswer title="Answer">
+After offer(A): [A]. After offer(B): [A,B]. poll→A, [B]. offer(C): [B,C]. peek→B. poll→B, [C]. poll→C, [].
+</RevealAnswer>
+</MiniChallenge>
+
+<LessonRecap>
+- Queue = **FIFO** = ticket line: join at back, serve from front.
+- Java: `Queue<T> q = new ArrayDeque<>();` with `offer`, `poll`, `peek`.
+- ArrayList `remove(0)` is a slow fake queue — avoid it.
+- **BFS** uses a queue + visited set to explore graphs layer by layer.
+- Mark nodes visited **on enqueue** in BFS.
+</LessonRecap>
+
+<Quiz
+  question="You offer 5, then 10, then 15. What does poll() return first?"
+  options={["15", "10", "5", "null"]}
+  answer={2}
+  hint="First in, first out — 5 joined the line first."
+/>
+
+<Complexity
+  rows={[
+    { operation: "offer / poll / peek (ArrayDeque)", time: "O(1)", space: "O(n)", notes: "Amortized" },
+    { operation: "BFS over graph", time: "O(V + E)", space: "O(V)" },
+    { operation: "ArrayList remove(0) fake queue", time: "O(n)", space: "O(n)", notes: "Per dequeue — avoid" },
+  ]}
+/>
+
+<Practice
+  problems={[
+    { n: 1, name: "Implement Queue using Stacks", slug: "implement-queue-using-stacks", difficulty: "Easy" },
+    { n: 2, name: "Number of Recent Calls", slug: "number-of-recent-calls", difficulty: "Easy" },
+    { n: 3, name: "Binary Tree Level Order Traversal", slug: "binary-tree-level-order-traversal", difficulty: "Medium", list: "NC 150" },
+    { n: 4, name: "Rotting Oranges", slug: "rotting-oranges", difficulty: "Medium", list: "NC 150" },
+    { n: 5, name: "Walls and Gates", slug: "walls-and-gates", difficulty: "Medium", list: "NC 150" },
+  ]}
+/>

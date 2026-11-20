@@ -1,0 +1,107 @@
+# Set vs Map
+
+Both `Set` and `Map` use hashing internally, but they answer different questions:
+
+| Structure | Question answered | Example |
+|-----------|-----------------|---------|
+| `Set<K>` | "Is K present?" | "Has this number appeared before?" |
+| `Map<K,V>` | "What value is associated with K?" | "How many times has this number appeared?" |
+
+## HashSet — existence only
+
+Use a `HashSet` when you only need to know **whether** something exists:
+
+```java
+Set<Integer> seen = new HashSet<>();
+seen.add(7);
+seen.contains(7);  // true
+seen.contains(3);  // false
+```
+
+There is no "value" beyond the key itself. Each element is either in the set or it isn't.
+
+## HashMap — key → value associations
+
+Use a `HashMap` when each key carries extra information:
+
+```java
+Map<Integer, Integer> count = new HashMap<>();
+count.put(7, 1);
+count.merge(7, 1, Integer::sum);  // count[7] becomes 2
+count.get(7);                      // 2
+count.getOrDefault(3, 0);          // 0 — key not present
+```
+
+## Decision Guide
+
+```
+Do you only need yes/no membership?
+    YES → HashSet
+    NO  →
+        Do you need to count occurrences?
+            YES → HashMap<T, Integer>  (or int[] if range is bounded)
+            NO  →
+                Do you need to store a related value for each key?
+                    YES → HashMap<K, V>
+```
+
+## Side-by-Side: Contains Duplicate
+
+**With HashSet** (only need to detect presence):
+```java
+Set<Integer> seen = new HashSet<>();
+for (int x : nums) {
+    if (!seen.add(x)) return true;  // x already existed
+}
+return false;
+```
+
+**With HashMap** (overcomplicated for this problem):
+```java
+Map<Integer, Integer> count = new HashMap<>();
+for (int x : nums) {
+    count.merge(x, 1, Integer::sum);
+    if (count.get(x) > 1) return true;
+}
+return false;
+```
+
+Both work, but `HashSet` is cleaner when you only care about presence.
+
+## LinkedHashSet and LinkedHashMap — preserving insertion order
+
+If you need **both** hashing performance and **iteration in insertion order**:
+
+```java
+Set<Integer> ordered = new LinkedHashSet<>();
+Map<String, Integer> ordered = new LinkedHashMap<>();
+```
+
+## TreeSet and TreeMap — sorted order
+
+For **sorted order** at the cost of O(log n) per operation:
+
+```java
+Set<Integer> sorted = new TreeSet<>();
+Map<String, Integer> sorted = new TreeMap<>();
+```
+
+Use these when you need `first()`, `last()`, `ceiling()`, `floor()` operations.
+
+## Common Mistakes
+
+**Using `Map.get()` without checking for null:**
+```java
+// BAD — throws NullPointerException if key absent
+int c = count.get(x);
+
+// GOOD
+int c = count.getOrDefault(x, 0);
+```
+
+**Using a Set when you need counts:**
+A `Set` can only tell you if an element is present. It cannot tell you how many times it appeared. Use a `Map<T, Integer>` for frequency counting.
+
+**Confusing `Set.add()` return with `Map.put()` return:**
+- `Set.add(x)` returns `false` if x was already present
+- `Map.put(k, v)` returns the **previous value** (or `null`)

@@ -1,0 +1,209 @@
+---
+title: Knapsack
+description: 0/1 and unbounded knapsack in Java.
+chapter: 10-dynamic-programming
+slug: knapsack
+---
+
+# Knapsack
+
+<LessonObjective>
+By the end of this lesson you will solve the **0/1 knapsack** problem: pick items (each at most once) to maximize value without exceeding weight capacity `W`. We start with brute force over all subsets, then remember sub-answers in a 2D table.
+</LessonObjective>
+
+<BeginnerIntuition>
+You have a backpack that holds at most **5 kg**. On the table:
+
+| Item | Weight | Value |
+|------|--------|-------|
+| A | 2 | 3 |
+| B | 3 | 4 |
+| C | 4 | 5 |
+
+Which items do you take? You cannot split items — each is **all or nothing**.
+
+The brute-force idea: try every subset (take A or not, B or not, C or not). That is 2³ = 8 combinations. DP does the same decisions, but **remembers** the best value for each "(items considered, weight used)" pair instead of recomputing.
+</BeginnerIntuition>
+
+---
+
+## Step 1 — Brute force (try every subset)
+
+For `n` items, each item has two choices: skip or take. Check all 2^n subsets:
+
+```java
+int knapsackBrute(int[] wt, int[] val, int W, int i) {
+    if (i == wt.length) return 0;
+    // skip item i
+    int skip = knapsackBrute(wt, val, W, i + 1);
+    // take item i (if it fits)
+    int take = 0;
+    if (wt[i] <= W) {
+        take = val[i] + knapsackBrute(wt, val, W - wt[i], i + 1);
+    }
+    return Math.max(skip, take);
+}
+```
+
+For our example (weights `[2,3,4]`, values `[3,4,5]`, `W = 5`):
+
+<IterationTrace
+  steps={[
+    { label: "Subset {} (nothing)", lines: ["weight 0, value 0"] },
+    { label: "Subset {A}", lines: ["weight 2, value 3"] },
+    { label: "Subset {B}", lines: ["weight 3, value 4"] },
+    { label: "Subset {A,B}", lines: ["weight 5, value 7 ← best so far"] },
+    { label: "Subset {C}", lines: ["weight 4, value 5"] },
+    { label: "Subset {A,C}", lines: ["weight 6 > 5 → invalid"] },
+    { label: "Best valid subset", lines: ["{A,B} with value 7"] },
+  ]}
+/>
+
+**Time:** O(2^n). Fine for 3 items, impossible for 30.
+
+---
+
+<MentalModel>
+**Remembering sub-answers:** define a subproblem:
+
+**`dp[i][w]`** = best value using items `0 .. i-1` with at most weight `w`.
+
+At item `i`, you have exactly two choices — same as brute force, but you **store** the result:
+
+```
+dp[i][w] = max( skip item i-1 ,  take item i-1 if it fits )
+         = max( dp[i-1][w] ,  dp[i-1][w - wt[i-1]] + val[i-1] )
+```
+
+Row `i` only needs row `i-1` → that is optimal substructure + overlapping subproblems.
+</MentalModel>
+
+---
+
+## Step 2 — Fill the DP table
+
+<VisualExplanation>
+Think of a grid: rows = items considered, columns = weight budget `0 .. W`.
+
+```
+        w=0  w=1  w=2  w=3  w=4  w=5
+item 0   0    0    0    0    0    0   (no items → value 0)
+item A   0    0    3    3    3    3   (can take A, wt=2, val=3)
+item B   0    0    3    4    4    7   (B alone=4; A+B=7)
+item C   0    0    3    4    5    7   (C alone=5; A+B still wins)
+```
+
+Answer: **`dp[n][W] = 7`**.
+</VisualExplanation>
+
+<StepWalkthrough>
+1. **State:** `dp[i][w]` = max value from first `i` items, capacity `w`.
+2. **Base:** row 0 is all zeros (no items).
+3. **Transition:** skip or take (see formula above).
+4. **Order:** `i` from 1 to `n`, `w` from 0 to `W`.
+5. **Answer:** `dp[n][W]`.
+</StepWalkthrough>
+
+<Visualizer initial={`class Main {
+    public static int knapsack(int[] wt, int[] val, int W) {
+        int n = wt.length;
+        int[][] dp = new int[n + 1][W + 1];
+        for (int i = 1; i <= n; i++) {
+            for (int w = 0; w <= W; w++) {
+                dp[i][w] = dp[i - 1][w];  // skip
+                if (w >= wt[i - 1]) {
+                    dp[i][w] = Math.max(dp[i][w],
+                        dp[i - 1][w - wt[i - 1]] + val[i - 1]);  // take
+                }
+            }
+        }
+        return dp[n][W];
+    }
+
+    public static void main(String[] args) {
+        int[] wt = {2, 3, 4, 5};
+        int[] val = {3, 4, 5, 6};
+        System.out.println(knapsack(wt, val, 5));  // 7
+    }
+}`} />
+
+<MemoryVisualization>
+{`After processing items A(2,3) and B(3,4), cell dp[2][5]:
+
+  skip B at w=5 → dp[1][5] = 3  (only A)
+  take B at w=5 → dp[1][2] + 4 = 3 + 4 = 7  (A + B)
+
+  dp[2][5] = max(3, 7) = 7`}
+</MemoryVisualization>
+
+---
+
+## Space trick: 1D rolling array
+
+Each row only needs the previous row. Collapse to one array — but for **0/1** knapsack, loop `w` **right to left** so you do not reuse the same item twice in one pass:
+
+```java
+int[] dp = new int[W + 1];
+for (int i = 0; i < n; i++) {
+    for (int w = W; w >= wt[i]; w--) {  // right to left!
+        dp[w] = Math.max(dp[w], dp[w - wt[i]] + val[i]);
+    }
+}
+return dp[W];
+```
+
+<Note title="Unbounded knapsack (preview)">
+If items can be reused (like coin change), loop `w` **left to right** instead. Same table idea — different reuse rule. We cover that family in practice problems.
+</Note>
+
+<CommonMistakes>
+- **Wrong loop direction** in 1D form — right-to-left for 0/1, left-to-right for unbounded.
+- **Off-by-one on items** — `wt[i-1]` when row index is `i`.
+- **Forgetting the skip branch** — always copy `dp[i-1][w]` first, then try take.
+- **Expecting polynomial time in W** — this is pseudo-polynomial; huge `W` is still hard.
+</CommonMistakes>
+
+<MiniChallenge>
+With items `wt=[1,2,3]`, `val=[6,10,12]`, `W=5`: fill row by row. What is the best value? (Answer: **22** — items with weights 2 and 3.)
+</MiniChallenge>
+
+<LessonRecap>
+- **0/1 knapsack:** each item once → skip or take.
+- **Brute force:** 2^n subsets.
+- **DP:** `dp[i][w]` remembers best value for prefix of items + weight limit.
+- **1D optimization:** one array, iterate `w` right-to-left.
+</LessonRecap>
+
+<Complexity
+  rows={[
+    { operation: "0/1 knapsack (brute force)", time: "O(2^n)", space: "O(n)" },
+    { operation: "0/1 knapsack (2D DP)", time: "O(n · W)", space: "O(n · W)" },
+    { operation: "0/1 knapsack (1D DP)", time: "O(n · W)", space: "O(W)" },
+    { operation: "Unbounded knapsack", time: "O(n · W)", space: "O(W)" },
+    { operation: "Subset sum / equal partition", time: "O(n · S)", space: "O(S)" },
+    { operation: "Coin change (count ways)", time: "O(n · amount)", space: "O(amount)" },
+  ]}
+/>
+
+<Quiz
+  question="Why does 0/1 knapsack iterate w from W down to wt[i] in the 1D version?"
+  options={[
+    "It is faster than left to right",
+    "So each item is used at most once per row",
+    "Because Java arrays are backwards",
+    "To handle negative weights"
+  ]}
+  answer={1}
+  hint="Left-to-right would let dp[w - wt[i]] include the current item already."
+/>
+
+<Practice
+  problems={[
+    { n: 1, name: "Coin Change", slug: "coin-change", difficulty: "Medium", list: "NC 150" },
+    { n: 2, name: "Coin Change II", slug: "coin-change-ii", difficulty: "Medium", list: "NC 150" },
+    { n: 3, name: "Partition Equal Subset Sum", slug: "partition-equal-subset-sum", difficulty: "Medium", list: "NC 150" },
+    { n: 4, name: "Target Sum", slug: "target-sum", difficulty: "Medium", list: "NC 150" },
+    { n: 5, name: "Last Stone Weight II", slug: "last-stone-weight-ii", difficulty: "Medium" },
+    { n: 6, name: "Word Break", slug: "word-break", difficulty: "Medium", list: "NC 150" },
+  ]}
+/>

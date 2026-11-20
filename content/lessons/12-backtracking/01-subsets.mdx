@@ -1,0 +1,195 @@
+---
+title: Subsets & Combinations
+description: Choose / unchoose pattern.
+chapter: 12-backtracking
+slug: subsets
+---
+
+# Subsets & Combinations
+
+<LessonObjective>
+By the end of this lesson you will generate **all subsets** using backtracking: **explore** a choice, **undo** it, **explore** the next. One idea — the include/skip pattern on a decision tree.
+</LessonObjective>
+
+<BeginnerIntuition>
+Given `[1, 2, 3]`, list every subset:
+
+```
+{}, {1}, {2}, {3}, {1,2}, {1,3}, {2,3}, {1,2,3}
+```
+
+That is 2³ = 8 subsets. Brute force: loop a bitmask from 0 to 2^n - 1. Backtracking is the same logic, but drawn as a **tree of choices**:
+
+At each element, ask: **include it or skip it?** Try include → recurse → **undo** → try skip (by moving to next element).
+</BeginnerIntuition>
+
+---
+
+## Step 1 — Brute force with bitmask
+
+For `n = 3`, each bit says include (1) or skip (0):
+
+<IterationTrace
+  steps={[
+    { label: "000", lines: ["{}"] },
+    { label: "001", lines: ["{3}"] },
+    { label: "010", lines: ["{2}"] },
+    { label: "011", lines: ["{2,3}"] },
+    { label: "100", lines: ["{1}"] },
+    { label: "101", lines: ["{1,3}"] },
+    { label: "110", lines: ["{1,2}"] },
+    { label: "111", lines: ["{1,2,3}"] },
+  ]}
+/>
+
+Works, but the **tree view** generalizes to combinations, permutations, and constraints.
+
+---
+
+<MentalModel>
+**Explore, undo, explore:** backtracking is walking a maze with chalk:
+
+1. **Explore** — walk down one path (add a choice to `path`).
+2. **Recurse** — solve the rest from there.
+3. **Undo** — erase your step (remove from `path`) and try the next branch.
+
+You never copy the whole maze — you mark and unmark as you go.
+</MentalModel>
+
+---
+
+## Step 2 — The subsets template
+
+<VisualExplanation>
+Decision tree for `[1, 2, 3]` (each level = next index to consider):
+
+```
+                    []
+           /        |        \
+         [1]       [2]       [3]
+        /   \        |
+     [1,2] [1,3]   [2,3]
+      |
+   [1,2,3]
+```
+
+Every node is a valid subset — save `path` whenever you enter a node.
+</VisualExplanation>
+
+```java
+void backtrack(int[] nums, int start, List<Integer> path, List<List<Integer>> ans) {
+    ans.add(new ArrayList<>(path));       // save current subset
+    for (int i = start; i < nums.length; i++) {
+        path.add(nums[i]);                // choose
+        backtrack(nums, i + 1, path, ans); // explore
+        path.remove(path.size() - 1);     // undo
+    }
+}
+```
+
+<StepWalkthrough>
+1. **Save** the current `path` (every node is a subset).
+2. **Loop** from `start` to avoid duplicates like `{2,1}` vs `{1,2}`.
+3. **Choose** `nums[i]` — add to path.
+4. **Recurse** with `i + 1` (each element used at most once).
+5. **Undo** — remove last element before next sibling.
+</StepWalkthrough>
+
+<Visualizer initial={`import java.util.*;
+
+class Main {
+    static List<List<Integer>> ans = new ArrayList<>();
+
+    public static void backtrack(int[] nums, int start, List<Integer> path) {
+        ans.add(new ArrayList<>(path));
+        for (int i = start; i < nums.length; i++) {
+            path.add(nums[i]);
+            backtrack(nums, i + 1, path);
+            path.remove(path.size() - 1);
+        }
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {1, 2, 3};
+        backtrack(nums, 0, new ArrayList<>());
+        System.out.println(ans);
+    }
+}`} />
+
+<MemoryVisualization>
+{`path = []           → save []
+  choose 1 → path = [1]  → save [1]
+    choose 2 → [1,2]      → save [1,2]
+      choose 3 → [1,2,3]  → save [1,2,3]
+      undo → [1,2]
+    undo → [1]
+    choose 3 → [1,3]      → save [1,3]
+  undo → []
+  choose 2 → [2] ...`}
+</MemoryVisualization>
+
+---
+
+## Variations (same skeleton)
+
+**Combinations (k of n):** save only when `path.size() == k`.
+
+**Combination sum (reuse allowed):** recurse with `i` (not `i + 1`) so the same number can be picked again.
+
+**Duplicates:** sort first, skip equal siblings at the same depth:
+
+```java
+if (i > start && nums[i] == nums[i - 1]) continue;
+```
+
+<CommonMistakes>
+- **Adding `path` directly to results** — always `new ArrayList<>(path)` or you store a reference that keeps changing.
+- **Forgetting to undo** — every `path.add` needs a matching `path.remove`.
+- **Wrong start index** — `i + 1` for no reuse, `i` for reuse allowed.
+- **Saving at wrong time** — subsets save at every node; combinations save only at size `k`.
+</CommonMistakes>
+
+<MiniChallenge>
+Draw the tree for `[1, 2]` by hand. How many leaves? List all subsets. (Answer: **4** — `{}`, `{1}`, `{2}`, `{1,2}`.)
+</MiniChallenge>
+
+<LessonRecap>
+- **Backtracking** = explore, undo, explore.
+- **Subsets:** save path at every node; loop from `start`.
+- **Choose / unchoose** is the core pattern for combinations too.
+- Brute-force bitmask = same 2^n work, less flexible for constraints.
+</LessonRecap>
+
+<Complexity
+  rows={[
+    { operation: "All subsets (backtracking)", time: "O(n · 2^n)", space: "O(n)", notes: "2^n leaves" },
+    { operation: "All subsets (bitmask)", time: "O(n · 2^n)", space: "O(n)" },
+    { operation: "Combinations C(n, k)", time: "O(k · C(n, k))", space: "O(k)" },
+    { operation: "Combination sum", time: "Exponential", space: "O(target)" },
+    { operation: "Subsets with dedupe", time: "O(n · 2^n)", space: "O(n)" },
+  ]}
+/>
+
+<Quiz
+  question="Why do we pass i + 1 (not i) in the standard subsets backtrack?"
+  options={[
+    "To go faster",
+    "Each element should appear at most once per subset",
+    "Java requires it",
+    "To sort the array"
+  ]}
+  answer={1}
+  hint="i + 1 means we only consider elements after the one we just picked."
+/>
+
+<Practice
+  problems={[
+    { n: 1, name: "Subsets", slug: "subsets", difficulty: "Medium", list: "NC 150" },
+    { n: 2, name: "Subsets II", slug: "subsets-ii", difficulty: "Medium", list: "NC 150" },
+    { n: 3, name: "Combinations", slug: "combinations", difficulty: "Medium" },
+    { n: 4, name: "Combination Sum", slug: "combination-sum", difficulty: "Medium", list: "NC 150" },
+    { n: 5, name: "Combination Sum II", slug: "combination-sum-ii", difficulty: "Medium", list: "NC 150" },
+    { n: 6, name: "Letter Combinations of a Phone Number", slug: "letter-combinations-of-a-phone-number", difficulty: "Medium", list: "NC 150" },
+    { n: 7, name: "Palindrome Partitioning", slug: "palindrome-partitioning", difficulty: "Medium", list: "NC 150" },
+  ]}
+/>

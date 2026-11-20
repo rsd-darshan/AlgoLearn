@@ -1,0 +1,281 @@
+---
+title: Reversing a List
+description: Iterative and recursive reversal with dry runs.
+chapter: 03-linked-lists
+slug: reverse-list
+---
+
+# Reversing a Linked List
+
+<LessonObjective>
+By the end of this lesson you will be able to:
+
+- Reverse a singly linked list **iteratively** using three pointers: `prev`, `curr`, and `next`.
+- Explain **why** you must save `next` before changing links.
+- Recognize the brute-force approach (copy to array, reverse, rebuild) and why the in-place method is better.
+- Return the correct new head (`prev`, not `curr`) after the loop.
+</LessonObjective>
+
+<BeginnerIntuition>
+In our treasure hunt, every note currently says “go to the **next** clue.” Reversing the list means flipping every arrow so each note points to the **previous** clue instead.
+
+After reversal, what used to be the **last** note becomes the **first** (the new head), and the old head becomes the tail pointing at `null`.
+
+You cannot “swap values” and call it done if the problem asks for an in-place reversal — you must **rewire the `next` pointers**.
+</BeginnerIntuition>
+
+<VisualExplanation>
+```
+Before:  head → [1] → [2] → [3] → null
+
+After:   head → [3] → [2] → [1] → null
+
+During (one step at a time):
+  prev=null  curr=1     Rewire 1→null, advance
+  prev=1     curr=2     Rewire 2→1, advance
+  prev=2     curr=3     Rewire 3→2, advance
+  prev=3     curr=null  Done — prev is new head
+```
+</VisualExplanation>
+
+<MentalModel>
+Think of walking the list while carrying two bookmarks:
+
+- **`prev`** — the part of the list you have already reversed (initially `null`).
+- **`curr`** — the node you are processing right now.
+- **`next`** — a saved copy of `curr.next` so you do not lose the rest of the list when you flip `curr.next`.
+
+At each step:
+
+1. Remember where to go next (`next = curr.next`).
+2. Point current node backward (`curr.next = prev`).
+3. Slide both bookmarks forward (`prev = curr`, `curr = next`).
+
+When `curr` is `null`, every arrow is flipped and **`prev` is the new head**.
+</MentalModel>
+
+---
+
+## Brute force first: copy, reverse array, rebuild
+
+The straightforward idea — no pointer tricks:
+
+```java
+ListNode reverseBrute(ListNode head) {
+    // Step 1: walk list and collect values
+    List<Integer> vals = new ArrayList<>();
+    ListNode cur = head;
+    while (cur != null) {
+        vals.add(cur.val);
+        cur = cur.next;
+    }
+    // Step 2: reverse the list of numbers
+    Collections.reverse(vals);
+    // Step 3: build a brand-new list from reversed values
+    ListNode dummy = new ListNode(0);
+    ListNode tail = dummy;
+    for (int v : vals) {
+        tail.next = new ListNode(v);
+        tail = tail.next;
+    }
+    return dummy.next;
+}
+```
+
+This works and is easy to reason about, but:
+
+- **Extra O(n) space** for the `ArrayList` and new nodes.
+- **Two passes** over the data (collect + build).
+
+The iterative in-place method uses **O(1) extra space** and one pass. That is what interviews expect.
+
+---
+
+## Iterative reversal (the standard solution)
+
+```java
+ListNode reverse(ListNode head) {
+    ListNode prev = null;    // reversed portion starts empty
+    ListNode curr = head;    // start at first node
+    while (curr != null) {
+        ListNode next = curr.next;  // SAVE before we break the link
+        curr.next = prev;           // flip arrow backward
+        prev = curr;                // reversed portion grows
+        curr = next;                // move to unprocessed node
+    }
+    return prev;  // prev is the new head (curr is null)
+}
+```
+
+Line by line:
+
+| Line | What it does |
+|------|----------------|
+| `prev = null` | Nothing reversed yet; first node will point here. |
+| `curr = head` | Begin at the original first node. |
+| `next = curr.next` | **Critical** — stash the rest of the list before overwriting. |
+| `curr.next = prev` | Reverse one link: current node now points backward. |
+| `prev = curr` | Current node joins the reversed prefix. |
+| `curr = next` | Move to the next unprocessed node. |
+| `return prev` | When `curr` is null, `prev` sits at the new head. |
+
+<IterationTrace
+  steps={[
+    {
+      label: "Start — list 1 → 2 → 3",
+      lines: [
+        "prev = null, curr → node(1)",
+        "next = node(2), 1.next = null, prev → node(1), curr → node(2)",
+        "next = node(3), 2.next → node(1), prev → node(2), curr → node(3)",
+        "next = null, 3.next → node(2), prev → node(3), curr → null",
+        "return prev → node(3)  →  list is 3 → 2 → 1 → null",
+      ],
+    },
+    {
+      label: "Edge case — empty list (head = null)",
+      lines: [
+        "prev = null, curr = null",
+        "while loop never runs",
+        "return prev → null  ✓",
+      ],
+    },
+    {
+      label: "Edge case — single node [5]",
+      lines: [
+        "prev = null, curr → node(5)",
+        "next = null, 5.next = null, prev → node(5), curr → null",
+        "return prev → node(5)  (unchanged, correct)",
+      ],
+    },
+  ]}
+/>
+
+<MemoryVisualization>
+{`After first iteration (1 → 2 → 3):
+
+  null ←── [1]     [2] ──→ [3] ──→ null
+           ↑
+          prev    curr
+
+After all iterations:
+
+  null ←── [1] ←── [2] ←── [3]
+                            ↑
+                           prev (new head)`}
+</MemoryVisualization>
+
+<StepWalkthrough>
+**Reverse any singly linked list in place**
+
+1. Set `prev = null`, `curr = head`.
+2. While `curr` is not null:
+   - Save `next = curr.next`.
+   - Flip: `curr.next = prev`.
+   - Advance: `prev = curr`, then `curr = next`.
+3. Return `prev` (not `curr` — `curr` is null at the end).
+</StepWalkthrough>
+
+<Visualizer initial={`class ListNode {
+    int val;
+    ListNode next;
+    ListNode(int v) { val = v; }
+}
+
+class Main {
+    public static ListNode reverse(ListNode head) {
+        ListNode prev = null;
+        ListNode curr = head;
+        while (curr != null) {
+            ListNode next = curr.next;
+            curr.next = prev;
+            prev = curr;
+            curr = next;
+        }
+        return prev;
+    }
+
+    public static void main(String[] args) {
+        ListNode head = new ListNode(1);
+        head.next = new ListNode(2);
+        head.next.next = new ListNode(3);
+        ListNode reversed = reverse(head);
+        ListNode cur = reversed;
+        while (cur != null) {
+            System.out.print(cur.val + " ");
+            cur = cur.next;
+        }
+    }
+}`} />
+
+Step through the **Heap** tab — watch each `next` arrow flip one node at a time. This is the single most-asked linked list problem; knowing this loop cold is worth it.
+
+---
+
+## Recursive reversal (optional second tool)
+
+Recursion says: “Reverse everything after me, then attach myself to the end.”
+
+```java
+ListNode reverseRecursive(ListNode head) {
+    if (head == null || head.next == null) {
+        return head;  // base: empty or single node
+    }
+    ListNode newHead = reverseRecursive(head.next);
+    head.next.next = head;  // node after head points back
+    head.next = null;       // old head becomes tail
+    return newHead;         // newHead never changes — it's the old tail
+}
+```
+
+The recursive version uses **O(n) stack space** (one stack frame per node). The iterative version uses **O(1)** extra space. Prefer iterative in interviews unless asked for recursion.
+
+<Note title="One idea per lesson">
+This lesson is about **reversing the entire list in place**. Variations (reverse first k nodes, reverse a sub-range) reuse the same pointer-flip idea — master this version first.
+</Note>
+
+<CommonMistakes>
+- **Forgetting to save `next`** — if you write `curr.next = prev` before saving `curr.next`, you lose the tail of the list permanently.
+- **Returning `curr` instead of `prev`** — when the loop ends, `curr` is `null` and `prev` is the new head.
+- **Not handling empty list** — `head == null` should return `null`; the iterative loop handles this automatically.
+- **Recursive null pointer** — in recursion, `head.next.next = head` requires `head.next` to exist; base case must cover single-node lists.
+</CommonMistakes>
+
+<MiniChallenge>
+Trace the iterative reverse on paper for `4 → 1 → 8`. Write `prev`, `curr`, and `next` after each loop iteration. Then run the visualizer with those three values and confirm your trace matches.
+
+<RevealAnswer title="Answer sketch">
+Final list: `8 → 1 → 4 → null`. New head is the node with val 8.
+</RevealAnswer>
+</MiniChallenge>
+
+<LessonRecap>
+- **Brute force:** collect values → reverse list → rebuild. Works, but O(n) extra space.
+- **Iterative:** three pointers `prev`, `curr`, `next`; flip one link per iteration; return `prev`.
+- **Always save `next`** before assigning `curr.next = prev`.
+- **Time O(n), space O(1)** for the iterative approach.
+</LessonRecap>
+
+<Quiz
+  question="After the while loop finishes, which variable holds the new head?"
+  options={["head", "curr", "prev", "next"]}
+  answer={2}
+  hint="curr becomes null; prev ended up at the old tail."
+/>
+
+<Complexity
+  rows={[
+    { operation: "Iterative reverse", time: "O(n)", space: "O(1)" },
+    { operation: "Recursive reverse", time: "O(n)", space: "O(n)", notes: "Call stack depth n" },
+    { operation: "Brute force (array copy)", time: "O(n)", space: "O(n)" },
+  ]}
+/>
+
+<Practice
+  problems={[
+    { n: 1, name: "Reverse Linked List", slug: "reverse-linked-list", difficulty: "Easy", list: "NC 150" },
+    { n: 2, name: "Reverse Linked List II", slug: "reverse-linked-list-ii", difficulty: "Medium" },
+    { n: 3, name: "Reverse Nodes in k-Group", slug: "reverse-nodes-in-k-group", difficulty: "Hard", list: "NC 150" },
+    { n: 4, name: "Palindrome Linked List", slug: "palindrome-linked-list", difficulty: "Easy" },
+    { n: 5, name: "Swap Nodes in Pairs", slug: "swap-nodes-in-pairs", difficulty: "Medium" },
+  ]}
+/>

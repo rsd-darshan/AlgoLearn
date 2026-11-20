@@ -1,0 +1,102 @@
+# Frequency Arrays
+
+A **frequency array** counts how many times each value appears. When the range of values is bounded and small, this is faster and more memory-efficient than a HashMap.
+
+## The Core Idea
+
+If values fall in the range `[0, k)`, allocate an `int[]` of size `k`. For each element `x`, increment `count[x]`.
+
+```java
+int[] count = new int[26]; // for lowercase letters a-z
+String s = "banana";
+for (char c : s.toCharArray()) {
+    count[c - 'a']++;      // 'a'=0, 'b'=1, ..., 'z'=25
+}
+// count[0]=3 (a), count[1]=1 (b), count[13]=2 (n)
+```
+
+## When to Use a Frequency Array
+
+| Situation | Use |
+|-----------|-----|
+| Values are lowercase letters | `int[26]` indexed by `c - 'a'` |
+| Values are digits 0–9 | `int[10]` indexed by digit |
+| Values are in `[0, n]` | `int[n+1]` |
+| Values are arbitrary integers | Use `HashMap<Integer, Integer>` instead |
+
+## Frequency Array vs HashMap
+
+```java
+// Frequency array — faster, simpler, but needs bounded range
+int[] freq = new int[26];
+freq[c - 'a']++;
+
+// HashMap — works for any keys
+Map<Character, Integer> freq = new HashMap<>();
+freq.merge(c, 1, Integer::sum);
+```
+
+**Frequency arrays** are O(1) per operation with no hash computation overhead. They also use a contiguous block of memory, which is cache-friendly.
+
+## Classic Use Case: Valid Anagram
+
+Two strings are anagrams if they contain the same characters with the same frequencies.
+
+```java
+boolean isAnagram(String s, String t) {
+    if (s.length() != t.length()) return false;
+    int[] count = new int[26];
+    for (int i = 0; i < s.length(); i++) {
+        count[s.charAt(i) - 'a']++;
+        count[t.charAt(i) - 'a']--;
+    }
+    for (int c : count) {
+        if (c != 0) return false;
+    }
+    return true;
+}
+```
+
+Trace with `s = "anagram"`, `t = "nagaram"`:
+- Increment for each char in `s`, decrement for each in `t`
+- All slots return to 0 → they're anagrams
+
+## Checking for Duplicates with Frequency Arrays
+
+If values are bounded by `n`, you can detect duplicates in a single pass:
+
+```java
+boolean containsDuplicate(int[] nums) {
+    int[] count = new int[100_001]; // if values ≤ 10^5
+    for (int x : nums) {
+        if (++count[x] > 1) return true;
+    }
+    return false;
+}
+```
+
+## Space Tradeoff
+
+A frequency array for range `[0, 10^9]` would require 4 GB — clearly impractical. When the range is large or unbounded, use a `HashMap` instead.
+
+## Common Patterns
+
+**Check if two strings are permutations:**
+```java
+Arrays.equals(countChars(a), countChars(b))
+```
+
+**Find the most common character:**
+```java
+int maxFreq = 0;
+char best = ' ';
+for (int i = 0; i < 26; i++) {
+    if (count[i] > maxFreq) { maxFreq = count[i]; best = (char)('a' + i); }
+}
+```
+
+**Count elements that appear exactly once:**
+```java
+int singles = 0;
+for (int f : count) if (f == 1) singles++;
+```

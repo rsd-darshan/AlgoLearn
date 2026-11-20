@@ -1,0 +1,530 @@
+---
+title: Solutions
+description: Optimal Java solutions for every problem wired in this chapter.
+chapter: 08-graphs
+slug: solutions
+---
+
+# Graphs — Solutions
+
+## Graph Representations
+
+<Solution n={1} name="Find if Path Exists in Graph" slug="find-if-path-exists-in-graph" difficulty="Easy" time="O(V + E)" space="O(V)" idea="BFS or Union-Find.">
+
+```java
+boolean validPath(int n, int[][] edges, int s, int t) {
+    Map<Integer, List<Integer>> adj = new HashMap<>();
+    for (int[] e : edges) {
+        adj.computeIfAbsent(e[0], k -> new ArrayList<>()).add(e[1]);
+        adj.computeIfAbsent(e[1], k -> new ArrayList<>()).add(e[0]);
+    }
+    Queue<Integer> q = new ArrayDeque<>();
+    boolean[] seen = new boolean[n];
+    q.offer(s); seen[s] = true;
+    while (!q.isEmpty()) {
+        int u = q.poll();
+        if (u == t) return true;
+        for (int v : adj.getOrDefault(u, List.of()))
+            if (!seen[v]) { seen[v] = true; q.offer(v); }
+    }
+    return false;
+}
+```
+</Solution>
+
+<Solution n={2} name="Clone Graph" slug="clone-graph" difficulty="Medium" time="O(V + E)" space="O(V)" list="NC 150" idea="DFS with a HashMap original → clone.">
+
+```java
+class Node { int val; List<Node> neighbors = new ArrayList<>(); Node(int v) { val = v; } }
+
+Map<Node, Node> map = new HashMap<>();
+Node cloneGraph(Node node) {
+    if (node == null) return null;
+    if (map.containsKey(node)) return map.get(node);
+    Node copy = new Node(node.val);
+    map.put(node, copy);
+    for (Node nb : node.neighbors) copy.neighbors.add(cloneGraph(nb));
+    return copy;
+}
+```
+</Solution>
+
+<Solution n={3} name="Number of Provinces" slug="number-of-provinces" difficulty="Medium" time="O(n²)" space="O(n)" idea="Union-Find over the edges.">
+
+```java
+int findCircleNum(int[][] isConnected) {
+    int n = isConnected.length;
+    int[] parent = new int[n];
+    for (int i = 0; i < n; i++) parent[i] = i;
+    for (int i = 0; i < n; i++)
+        for (int j = i + 1; j < n; j++)
+            if (isConnected[i][j] == 1) union(parent, i, j);
+    Set<Integer> roots = new HashSet<>();
+    for (int i = 0; i < n; i++) roots.add(find(parent, i));
+    return roots.size();
+}
+int find(int[] p, int x) { return p[x] == x ? x : (p[x] = find(p, p[x])); }
+void union(int[] p, int a, int b) { int ra = find(p, a), rb = find(p, b); if (ra != rb) p[ra] = rb; }
+```
+</Solution>
+
+## BFS & DFS
+
+<Solution n={4} name="Number of Islands" slug="number-of-islands" difficulty="Medium" time="O(n · m)" space="O(n · m)" list="NC 150" idea="Iterate cells; BFS each unvisited '1', count starts.">
+
+```java
+int numIslands(char[][] g) {
+    int rows = g.length, cols = g[0].length, count = 0;
+    int[][] dirs = {{1,0},{-1,0},{0,1},{0,-1}};
+    for (int i = 0; i < rows; i++)
+        for (int j = 0; j < cols; j++) {
+            if (g[i][j] != '1') continue;
+            count++;
+            Queue<int[]> q = new ArrayDeque<>();
+            q.offer(new int[]{i, j});
+            g[i][j] = '0';
+            while (!q.isEmpty()) {
+                int[] c = q.poll();
+                for (int[] d : dirs) {
+                    int ni = c[0] + d[0], nj = c[1] + d[1];
+                    if (ni < 0 || ni >= rows || nj < 0 || nj >= cols || g[ni][nj] != '1') continue;
+                    g[ni][nj] = '0';
+                    q.offer(new int[]{ni, nj});
+                }
+            }
+        }
+    return count;
+}
+```
+</Solution>
+
+<Solution n={5} name="Max Area of Island" slug="max-area-of-island" difficulty="Medium" time="O(n · m)" space="O(n · m)" list="NC 150" idea="DFS area counter.">
+
+```java
+int maxAreaOfIsland(int[][] grid) {
+    int rows = grid.length, cols = grid[0].length, best = 0;
+    for (int i = 0; i < rows; i++)
+        for (int j = 0; j < cols; j++)
+            best = Math.max(best, dfs(grid, i, j, rows, cols));
+    return best;
+}
+int dfs(int[][] g, int i, int j, int r, int c) {
+    if (i < 0 || i >= r || j < 0 || j >= c || g[i][j] != 1) return 0;
+    g[i][j] = 0;
+    return 1 + dfs(g,i+1,j,r,c) + dfs(g,i-1,j,r,c) + dfs(g,i,j+1,r,c) + dfs(g,i,j-1,r,c);
+}
+```
+</Solution>
+
+<Solution n={6} name="Walls and Gates" slug="walls-and-gates" difficulty="Medium" time="O(n · m)" space="O(n · m)" list="NC 150" idea="Multi-source BFS from every gate.">
+
+```java
+void wallsAndGates(int[][] rooms) {
+    int rows = rooms.length, cols = rooms[0].length;
+    Queue<int[]> q = new ArrayDeque<>();
+    int[][] dirs = {{1,0},{-1,0},{0,1},{0,-1}};
+    for (int i = 0; i < rows; i++)
+        for (int j = 0; j < cols; j++)
+            if (rooms[i][j] == 0) q.offer(new int[]{i, j});
+    while (!q.isEmpty()) {
+        int[] c = q.poll();
+        for (int[] d : dirs) {
+            int ni = c[0] + d[0], nj = c[1] + d[1];
+            if (ni < 0 || ni >= rows || nj < 0 || nj >= cols || rooms[ni][nj] != Integer.MAX_VALUE) continue;
+            rooms[ni][nj] = rooms[c[0]][c[1]] + 1;
+            q.offer(new int[]{ni, nj});
+        }
+    }
+}
+```
+</Solution>
+
+<Solution n={7} name="Rotting Oranges" slug="rotting-oranges" difficulty="Medium" time="O(n · m)" space="O(n · m)" list="NC 150" idea="Multi-source BFS, count fresh oranges to detect unreachable cells.">
+
+```java
+int orangesRotting(int[][] g) {
+    int rows = g.length, cols = g[0].length, fresh = 0, minutes = 0;
+    Queue<int[]> q = new ArrayDeque<>();
+    int[][] dirs = {{1,0},{-1,0},{0,1},{0,-1}};
+    for (int i = 0; i < rows; i++)
+        for (int j = 0; j < cols; j++) {
+            if (g[i][j] == 2) q.offer(new int[]{i, j});
+            else if (g[i][j] == 1) fresh++;
+        }
+    while (!q.isEmpty() && fresh > 0) {
+        int size = q.size();
+        for (int s = 0; s < size; s++) {
+            int[] c = q.poll();
+            for (int[] d : dirs) {
+                int ni = c[0] + d[0], nj = c[1] + d[1];
+                if (ni < 0 || ni >= rows || nj < 0 || nj >= cols || g[ni][nj] != 1) continue;
+                g[ni][nj] = 2; fresh--;
+                q.offer(new int[]{ni, nj});
+            }
+        }
+        minutes++;
+    }
+    return fresh == 0 ? minutes : -1;
+}
+```
+</Solution>
+
+<Solution n={8} name="Pacific Atlantic Water Flow" slug="pacific-atlantic-water-flow" difficulty="Medium" time="O(n · m)" space="O(n · m)" list="NC 150" idea="Two reverse BFS / DFS from each ocean's borders; intersection of reachable sets.">
+
+```java
+List<List<Integer>> pacificAtlantic(int[][] h) {
+    int rows = h.length, cols = h[0].length;
+    boolean[][] pac = new boolean[rows][cols], atl = new boolean[rows][cols];
+    for (int i = 0; i < rows; i++) { dfs(h, i, 0, pac); dfs(h, i, cols - 1, atl); }
+    for (int j = 0; j < cols; j++) { dfs(h, 0, j, pac); dfs(h, rows - 1, j, atl); }
+    List<List<Integer>> ans = new ArrayList<>();
+    for (int i = 0; i < rows; i++)
+        for (int j = 0; j < cols; j++)
+            if (pac[i][j] && atl[i][j]) ans.add(List.of(i, j));
+    return ans;
+}
+void dfs(int[][] h, int i, int j, boolean[][] vis) {
+    if (vis[i][j]) return;
+    vis[i][j] = true;
+    int[][] d = {{1,0},{-1,0},{0,1},{0,-1}};
+    for (int[] dd : d) {
+        int ni = i + dd[0], nj = j + dd[1];
+        if (ni < 0 || ni >= h.length || nj < 0 || nj >= h[0].length) continue;
+        if (h[ni][nj] < h[i][j]) continue;
+        dfs(h, ni, nj, vis);
+    }
+}
+```
+</Solution>
+
+<Solution n={9} name="Surrounded Regions" slug="surrounded-regions" difficulty="Medium" time="O(n · m)" space="O(n · m)" list="NC 150" idea="Flood-fill the 'safe' Os from the border; flip the rest.">
+
+```java
+void solve(char[][] b) {
+    int rows = b.length, cols = b[0].length;
+    for (int i = 0; i < rows; i++) { mark(b, i, 0); mark(b, i, cols - 1); }
+    for (int j = 0; j < cols; j++) { mark(b, 0, j); mark(b, rows - 1, j); }
+    for (int i = 0; i < rows; i++)
+        for (int j = 0; j < cols; j++)
+            b[i][j] = b[i][j] == 'S' ? 'O' : 'X';
+}
+void mark(char[][] b, int i, int j) {
+    if (i < 0 || i >= b.length || j < 0 || j >= b[0].length || b[i][j] != 'O') return;
+    b[i][j] = 'S';
+    mark(b, i+1, j); mark(b, i-1, j); mark(b, i, j+1); mark(b, i, j-1);
+}
+```
+</Solution>
+
+<Solution n={10} name="Course Schedule" slug="course-schedule" difficulty="Medium" time="O(V + E)" space="O(V + E)" list="NC 150" idea="Kahn's topological sort; if all nodes processed, no cycle.">
+
+```java
+boolean canFinish(int n, int[][] pre) {
+    List<List<Integer>> adj = new ArrayList<>();
+    int[] indeg = new int[n];
+    for (int i = 0; i < n; i++) adj.add(new ArrayList<>());
+    for (int[] p : pre) { adj.get(p[1]).add(p[0]); indeg[p[0]]++; }
+    Queue<Integer> q = new ArrayDeque<>();
+    for (int i = 0; i < n; i++) if (indeg[i] == 0) q.offer(i);
+    int done = 0;
+    while (!q.isEmpty()) {
+        int u = q.poll(); done++;
+        for (int v : adj.get(u)) if (--indeg[v] == 0) q.offer(v);
+    }
+    return done == n;
+}
+```
+</Solution>
+
+<Solution n={11} name="Course Schedule II" slug="course-schedule-ii" difficulty="Medium" time="O(V + E)" space="O(V + E)" idea="Same Kahn, return the topo order.">
+
+```java
+int[] findOrder(int n, int[][] pre) {
+    List<List<Integer>> adj = new ArrayList<>();
+    int[] indeg = new int[n];
+    for (int i = 0; i < n; i++) adj.add(new ArrayList<>());
+    for (int[] p : pre) { adj.get(p[1]).add(p[0]); indeg[p[0]]++; }
+    Queue<Integer> q = new ArrayDeque<>();
+    for (int i = 0; i < n; i++) if (indeg[i] == 0) q.offer(i);
+    int[] order = new int[n]; int k = 0;
+    while (!q.isEmpty()) {
+        int u = q.poll(); order[k++] = u;
+        for (int v : adj.get(u)) if (--indeg[v] == 0) q.offer(v);
+    }
+    return k == n ? order : new int[0];
+}
+```
+</Solution>
+
+<Solution n={12} name="Word Ladder" slug="word-ladder" difficulty="Hard" time="O(n · L²)" space="O(n · L)" list="NC 150" idea="BFS over a pattern graph: '*' wildcards bucket words sharing all-but-one letter.">
+
+```java
+int ladderLength(String begin, String end, List<String> words) {
+    Set<String> dict = new HashSet<>(words);
+    if (!dict.contains(end)) return 0;
+    Queue<String> q = new ArrayDeque<>();
+    q.offer(begin);
+    int steps = 1;
+    while (!q.isEmpty()) {
+        int size = q.size();
+        for (int s = 0; s < size; s++) {
+            char[] w = q.poll().toCharArray();
+            for (int i = 0; i < w.length; i++) {
+                char orig = w[i];
+                for (char c = 'a'; c <= 'z'; c++) {
+                    w[i] = c;
+                    String nw = new String(w);
+                    if (nw.equals(end)) return steps + 1;
+                    if (dict.remove(nw)) q.offer(nw);
+                }
+                w[i] = orig;
+            }
+        }
+        steps++;
+    }
+    return 0;
+}
+```
+</Solution>
+
+## Dijkstra's Algorithm
+
+<Solution n={13} name="Network Delay Time" slug="network-delay-time" difficulty="Medium" time="O((V + E) log V)" space="O(V + E)" list="NC 150" idea="Dijkstra from k; answer is max dist[v].">
+
+```java
+int networkDelayTime(int[][] times, int n, int k) {
+    Map<Integer, List<int[]>> adj = new HashMap<>();
+    for (int[] t : times) adj.computeIfAbsent(t[0], x -> new ArrayList<>()).add(new int[]{t[1], t[2]});
+    int[] dist = new int[n + 1];
+    Arrays.fill(dist, Integer.MAX_VALUE);
+    dist[k] = 0;
+    PriorityQueue<int[]> pq = new PriorityQueue<>((a, b) -> a[1] - b[1]);
+    pq.offer(new int[]{k, 0});
+    while (!pq.isEmpty()) {
+        int[] top = pq.poll();
+        int u = top[0], d = top[1];
+        if (d > dist[u]) continue;
+        for (int[] e : adj.getOrDefault(u, List.of())) {
+            int v = e[0], w = e[1], nd = d + w;
+            if (nd < dist[v]) { dist[v] = nd; pq.offer(new int[]{v, nd}); }
+        }
+    }
+    int ans = 0;
+    for (int i = 1; i <= n; i++) {
+        if (dist[i] == Integer.MAX_VALUE) return -1;
+        ans = Math.max(ans, dist[i]);
+    }
+    return ans;
+}
+```
+</Solution>
+
+<Solution n={14} name="Cheapest Flights Within K Stops" slug="cheapest-flights-within-k-stops" difficulty="Medium" time="O(K · E)" space="O(V)" list="NC 150" idea="Bellman-Ford limited to K+1 relaxations.">
+
+```java
+int findCheapestPrice(int n, int[][] flights, int src, int dst, int k) {
+    int[] cost = new int[n];
+    Arrays.fill(cost, Integer.MAX_VALUE);
+    cost[src] = 0;
+    for (int i = 0; i <= k; i++) {
+        int[] next = cost.clone();
+        for (int[] f : flights) {
+            if (cost[f[0]] == Integer.MAX_VALUE) continue;
+            next[f[1]] = Math.min(next[f[1]], cost[f[0]] + f[2]);
+        }
+        cost = next;
+    }
+    return cost[dst] == Integer.MAX_VALUE ? -1 : cost[dst];
+}
+```
+</Solution>
+
+<Solution n={15} name="Path with Minimum Effort" slug="path-with-minimum-effort" difficulty="Medium" time="O(n · m · log(n · m))" space="O(n · m)" idea="Dijkstra where edge weight = |height difference|.">
+
+```java
+int minimumEffortPath(int[][] h) {
+    int rows = h.length, cols = h[0].length;
+    int[][] effort = new int[rows][cols];
+    for (int[] r : effort) Arrays.fill(r, Integer.MAX_VALUE);
+    effort[0][0] = 0;
+    PriorityQueue<int[]> pq = new PriorityQueue<>((a, b) -> a[2] - b[2]);
+    pq.offer(new int[]{0, 0, 0});
+    int[][] d = {{1,0},{-1,0},{0,1},{0,-1}};
+    while (!pq.isEmpty()) {
+        int[] top = pq.poll();
+        int i = top[0], j = top[1], e = top[2];
+        if (i == rows - 1 && j == cols - 1) return e;
+        if (e > effort[i][j]) continue;
+        for (int[] dd : d) {
+            int ni = i + dd[0], nj = j + dd[1];
+            if (ni < 0 || ni >= rows || nj < 0 || nj >= cols) continue;
+            int ne = Math.max(e, Math.abs(h[ni][nj] - h[i][j]));
+            if (ne < effort[ni][nj]) { effort[ni][nj] = ne; pq.offer(new int[]{ni, nj, ne}); }
+        }
+    }
+    return 0;
+}
+```
+</Solution>
+
+<Solution n={16} name="Swim in Rising Water" slug="swim-in-rising-water" difficulty="Hard" time="O(n² log n)" space="O(n²)" list="NC 150" idea="Dijkstra-style: cost = max height along the path.">
+
+```java
+int swimInWater(int[][] g) {
+    int n = g.length;
+    PriorityQueue<int[]> pq = new PriorityQueue<>((a, b) -> a[2] - b[2]);
+    pq.offer(new int[]{0, 0, g[0][0]});
+    boolean[][] vis = new boolean[n][n];
+    int[][] d = {{1,0},{-1,0},{0,1},{0,-1}};
+    while (!pq.isEmpty()) {
+        int[] t = pq.poll();
+        int i = t[0], j = t[1], cost = t[2];
+        if (i == n - 1 && j == n - 1) return cost;
+        if (vis[i][j]) continue;
+        vis[i][j] = true;
+        for (int[] dd : d) {
+            int ni = i + dd[0], nj = j + dd[1];
+            if (ni < 0 || ni >= n || nj < 0 || nj >= n || vis[ni][nj]) continue;
+            pq.offer(new int[]{ni, nj, Math.max(cost, g[ni][nj])});
+        }
+    }
+    return -1;
+}
+```
+</Solution>
+
+<Solution n={17} name="Min Cost to Connect All Points" slug="min-cost-to-connect-all-points" difficulty="Medium" time="O(n² log n)" space="O(n²)" list="NC 150" idea="Prim's MST with a min-heap on the cut.">
+
+```java
+int minCostConnectPoints(int[][] points) {
+    int n = points.length, cost = 0, edges = 0;
+    boolean[] inMST = new boolean[n];
+    PriorityQueue<int[]> pq = new PriorityQueue<>((a, b) -> a[0] - b[0]);
+    pq.offer(new int[]{0, 0});
+    while (edges < n) {
+        int[] top = pq.poll();
+        int w = top[0], u = top[1];
+        if (inMST[u]) continue;
+        inMST[u] = true; cost += w; edges++;
+        for (int v = 0; v < n; v++)
+            if (!inMST[v]) pq.offer(new int[]{
+                Math.abs(points[u][0] - points[v][0]) + Math.abs(points[u][1] - points[v][1]), v});
+    }
+    return cost;
+}
+```
+</Solution>
+
+## Union-Find
+
+<Solution n={18} name="Redundant Connection" slug="redundant-connection" difficulty="Medium" time="O(n · α(n))" space="O(n)" list="NC 150" idea="DSU; the edge that fails to union is the redundant one.">
+
+```java
+int[] findRedundantConnection(int[][] edges) {
+    int n = edges.length;
+    int[] p = new int[n + 1];
+    for (int i = 0; i <= n; i++) p[i] = i;
+    for (int[] e : edges) {
+        int a = find(p, e[0]), b = find(p, e[1]);
+        if (a == b) return e;
+        p[a] = b;
+    }
+    return new int[0];
+}
+int find(int[] p, int x) { return p[x] == x ? x : (p[x] = find(p, p[x])); }
+```
+</Solution>
+
+<Solution n={19} name="Number of Connected Components in an Undirected Graph" slug="number-of-connected-components-in-an-undirected-graph" difficulty="Medium" time="O(n · α(n))" space="O(n)" list="NC 150">
+
+```java
+int countComponents(int n, int[][] edges) {
+    int[] p = new int[n];
+    for (int i = 0; i < n; i++) p[i] = i;
+    int comp = n;
+    for (int[] e : edges) {
+        int a = find(p, e[0]), b = find(p, e[1]);
+        if (a != b) { p[a] = b; comp--; }
+    }
+    return comp;
+}
+int find(int[] p, int x) { return p[x] == x ? x : (p[x] = find(p, p[x])); }
+```
+</Solution>
+
+<Solution n={20} name="Graph Valid Tree" slug="graph-valid-tree" difficulty="Medium" time="O(n · α(n))" space="O(n)" list="NC 150" idea="Tree on n nodes ⇔ n-1 edges and one component (no cycle).">
+
+```java
+boolean validTree(int n, int[][] edges) {
+    if (edges.length != n - 1) return false;
+    int[] p = new int[n];
+    for (int i = 0; i < n; i++) p[i] = i;
+    for (int[] e : edges) {
+        int a = find(p, e[0]), b = find(p, e[1]);
+        if (a == b) return false;
+        p[a] = b;
+    }
+    return true;
+}
+int find(int[] p, int x) { return p[x] == x ? x : (p[x] = find(p, p[x])); }
+```
+</Solution>
+
+<Solution n={21} name="Accounts Merge" slug="accounts-merge" difficulty="Medium" time="O(N · α(N) · L log L)" space="O(N · L)" idea="DSU over email-index map; group emails by root, sort within each group.">
+
+```java
+List<List<String>> accountsMerge(List<List<String>> accounts) {
+    Map<String, Integer> emailToIdx = new HashMap<>();
+    Map<String, String> emailToName = new HashMap<>();
+    int n = accounts.size();
+    int[] parent = new int[n];
+    for (int i = 0; i < n; i++) parent[i] = i;
+    for (int i = 0; i < n; i++) {
+        List<String> acc = accounts.get(i);
+        for (int j = 1; j < acc.size(); j++) {
+            String email = acc.get(j);
+            emailToName.put(email, acc.get(0));
+            if (emailToIdx.containsKey(email)) {
+                int a = find(parent, i), b = find(parent, emailToIdx.get(email));
+                parent[a] = b;
+            } else emailToIdx.put(email, i);
+        }
+    }
+    Map<Integer, TreeSet<String>> groups = new HashMap<>();
+    for (var e : emailToIdx.entrySet()) {
+        int root = find(parent, e.getValue());
+        groups.computeIfAbsent(root, k -> new TreeSet<>()).add(e.getKey());
+    }
+    List<List<String>> ans = new ArrayList<>();
+    for (var e : groups.entrySet()) {
+        List<String> merged = new ArrayList<>();
+        merged.add(accounts.get(e.getKey()).get(0));
+        merged.addAll(e.getValue());
+        ans.add(merged);
+    }
+    return ans;
+}
+int find(int[] p, int x) { return p[x] == x ? x : (p[x] = find(p, p[x])); }
+```
+</Solution>
+
+<Solution n={22} name="Most Stones Removed with Same Row or Column" slug="most-stones-removed-with-same-row-or-column" difficulty="Medium" time="O(n · α(n))" space="O(n)" idea="DSU stones sharing a row or column; answer is n − components.">
+
+```java
+int removeStones(int[][] stones) {
+    int n = stones.length;
+    int[] p = new int[n];
+    for (int i = 0; i < n; i++) p[i] = i;
+    for (int i = 0; i < n; i++)
+        for (int j = i + 1; j < n; j++)
+            if (stones[i][0] == stones[j][0] || stones[i][1] == stones[j][1]) {
+                int a = find(p, i), b = find(p, j);
+                if (a != b) p[a] = b;
+            }
+    Set<Integer> roots = new HashSet<>();
+    for (int i = 0; i < n; i++) roots.add(find(p, i));
+    return n - roots.size();
+}
+int find(int[] p, int x) { return p[x] == x ? x : (p[x] = find(p, p[x])); }
+```
+</Solution>

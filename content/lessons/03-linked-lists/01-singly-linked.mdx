@@ -1,0 +1,280 @@
+---
+title: Singly Linked List
+description: Node structure, traversal, insert, and delete.
+chapter: 03-linked-lists
+slug: singly-linked
+---
+
+# Singly Linked List
+
+<LessonObjective>
+By the end of this lesson you will be able to:
+
+- Explain what a **singly linked list** is using plain language (no jargon left undefined).
+- Define a `ListNode` in Java and know what `val` and `next` mean.
+- **Traverse** a list with a `while` loop — reading every value from start to end.
+- **Insert at the head** in O(1) time.
+- Name the main trade-off vs arrays: fast insert at front, slow access by index.
+</LessonObjective>
+
+<BeginnerIntuition>
+Imagine a **treasure hunt**. You start at the first clue. Each note has:
+
+1. A **value** — the actual clue text (a number, in our code).
+2. A **pointer to the next note** — where to go next.
+
+There is no “slot 3” you can jump to directly. You must follow the chain: read clue → follow arrow → read next clue → … until the arrow says “nowhere” (`null`).
+
+That chain of notes is a **singly linked list**. **Singly** means each note only points **forward** (one direction). **Linked** means nodes are connected by references, not sitting in one big contiguous block like an array.
+</BeginnerIntuition>
+
+<VisualExplanation>
+```
+Array (contiguous slots — jump to any index):
+┌───┬───┬───┬───┐
+│ 1 │ 2 │ 3 │ 4 │   arr[2] → instant access
+└───┴───┴───┴───┘
+
+Linked list (treasure hunt — follow arrows):
+ head
+  ↓
+┌─────┐    ┌─────┐    ┌─────┐    null
+│ 1   │───→│ 2   │───→│ 3   │───→ (end)
+└─────┘    └─────┘    └─────┘
+ val,next   val,next   val,next
+```
+
+**Head** — the variable that points to the first node. Lose the head and you lose the whole list.
+
+**Tail** — the last node; its `next` is `null`.
+
+**Reference** (pointer) — a variable that holds the memory address of an object, not a copy of the whole node.
+</VisualExplanation>
+
+<MentalModel>
+A linked list is a **chain of small objects**. Each object stores:
+
+| Field | Meaning |
+|-------|---------|
+| `val` | The data (e.g. an `int`) |
+| `next` | Reference to the next node, or `null` at the end |
+
+Unlike an array:
+
+- **No index access** — to reach the 5th node you walk from the head and count steps. That is **O(n)**.
+- **Insert at head is O(1)** — create a new node, point it at the old head, update head. No shifting.
+- **Nodes can live anywhere in memory** — they are linked by references, not by sitting next to each other.
+
+Your job in most problems: keep track of **references** (`head`, `cur`, `prev`) and never lose the link to the rest of the list while rewiring.
+</MentalModel>
+
+---
+
+## The node definition
+
+Every linked-list problem in Java starts with the same building block:
+
+```java
+class ListNode {
+    int val;        // the clue on this note
+    ListNode next;  // arrow to the next note (null = no more clues)
+
+    ListNode(int val) {
+        this.val = val;
+        this.next = null;  // new nodes start with no next link
+    }
+}
+```
+
+Line by line:
+
+- `int val` — stores the number on this node.
+- `ListNode next` — stores a **reference** to another `ListNode`, or `null` when this is the last node.
+- The constructor sets `val` and makes `next` null until you wire it.
+
+Building a list `1 → 2 → 3` by hand:
+
+```java
+ListNode head = new ListNode(1);
+head.next = new ListNode(2);
+head.next.next = new ListNode(3);
+// head → [1] → [2] → [3] → null
+```
+
+<MemoryVisualization>
+{`head ──→ Node(val=1, next=●)
+              │
+              └──→ Node(val=2, next=●)
+                        │
+                        └──→ Node(val=3, next=null)`}
+</MemoryVisualization>
+
+---
+
+## Brute force first: find a value by walking the whole list
+
+**Problem:** Does the list contain the value `target`?
+
+The only way — there is no index. Start at `head` and check each node until you find it or run out of list.
+
+```java
+boolean contains(ListNode head, int target) {
+    ListNode cur = head;           // start at the first clue
+    while (cur != null) {          // while there is still a note to read
+        if (cur.val == target) {   // does this clue match?
+            return true;
+        }
+        cur = cur.next;            // follow the arrow to the next note
+    }
+    return false;                  // walked entire list, not found
+}
+```
+
+This is **O(n)** time — you might visit every node once. Space is **O(1)** — only a few pointer variables.
+
+<IterationTrace
+  steps={[
+    {
+      label: "List: 1 → 2 → 3, target = 2",
+      lines: [
+        "cur = head → node with val=1",
+        "1 != 2 → cur = cur.next → node with val=2",
+        "2 == 2 → return true",
+      ],
+    },
+    {
+      label: "List: 1 → 2 → 3, target = 9",
+      lines: [
+        "cur → val=1, not 9 → advance",
+        "cur → val=2, not 9 → advance",
+        "cur → val=3, not 9 → advance",
+        "cur → null → exit loop → return false",
+      ],
+    },
+  ]}
+/>
+
+The same `while (cur != null)` pattern is **traversal** — visiting every node once. Printing the list uses the same loop:
+
+```java
+void printList(ListNode head) {
+    ListNode cur = head;
+    while (cur != null) {
+        System.out.print(cur.val + " ");
+        cur = cur.next;
+    }
+}
+```
+
+<StepWalkthrough>
+**How to traverse any singly linked list**
+
+1. Set `cur = head` — you are at the first note.
+2. Loop while `cur != null` — `null` means “no more notes.”
+3. Do your work on `cur` (print, compare, count, …).
+4. Move forward: `cur = cur.next`.
+5. When `cur` becomes `null`, you have visited every node exactly once.
+</StepWalkthrough>
+
+<Visualizer initial={`class ListNode {
+    int val;
+    ListNode next;
+    ListNode(int v) { val = v; }
+}
+
+class Main {
+    public static void main(String[] args) {
+        ListNode head = new ListNode(1);
+        head.next = new ListNode(2);
+        head.next.next = new ListNode(3);
+        ListNode cur = head;
+        while (cur != null) {
+            System.out.print(cur.val + " ");
+            cur = cur.next;
+        }
+    }
+}`} />
+
+Open the visualizer and step through: watch `cur` move along the chain and see each `ListNode` on the heap. The **Heap** tab shows nodes as separate objects linked by arrows — not one flat array.
+
+---
+
+## Insert at the head (O(1))
+
+Adding a new first node is the fastest linked-list operation:
+
+```java
+ListNode insertAtHead(ListNode head, int value) {
+    ListNode newNode = new ListNode(value);  // create the new note
+    newNode.next = head;                     // new note points to old first
+    return newNode;                          // newNode is the new head
+}
+```
+
+Line by line:
+
+1. `new ListNode(value)` — allocate a fresh node.
+2. `newNode.next = head` — its arrow aims at whatever used to be first (works even when `head` is `null` for an empty list).
+3. `return newNode` — whoever called this must store the return value as the new `head`.
+
+Before: `head → [2] → [3] → null`  
+After insert 0: `head → [0] → [2] → [3] → null`
+
+<Note title="Always save next before rewiring">
+Any time you change links in the middle of the list, save `node.next` in a temporary variable **before** overwriting it. Otherwise you can lose the rest of the chain forever.
+</Note>
+
+---
+
+<CommonMistakes>
+- **Losing the head** — if you write `head = head.next` when you meant to use a separate `cur` variable, you throw away the list start.
+- **NullPointerException on empty list** — if `head` is `null`, do not call `head.val` or `head.next` without checking first.
+- **Off-by-one in loops** — use `while (cur != null)` to visit every node; use `while (cur.next != null)` when you need to stop **before** the last node (e.g. insert before tail).
+- **Confusing `==` on nodes** — `cur == someNode` checks same object in memory, not same value. Use `cur.val == target` for value comparison.
+</CommonMistakes>
+
+<MiniChallenge>
+Build a list `5 → 10 → 15` by hand (three `new ListNode` calls and two `.next =` assignments). Then write `getLength(head)` that returns how many nodes are in the list using a traversal loop and a counter `count`.
+
+<RevealAnswer title="Hint">
+Start `count = 0`, loop `while (cur != null)`, increment count, advance `cur`.
+</RevealAnswer>
+</MiniChallenge>
+
+<LessonRecap>
+- A **singly linked list** is a treasure hunt: each node has a **value** and a **next** pointer.
+- **Head** points to the first node; the last node's `next` is **null**.
+- **Traversal** = `cur = head; while (cur != null) { …; cur = cur.next; }`
+- **Insert at head** is O(1): new node → old head, return new node as head.
+- **Access by index** is O(n) — no shortcuts; you must walk.
+</LessonRecap>
+
+<Quiz
+  question="What is the time to access the k-th element in a singly linked list?"
+  options={["O(1)", "O(log k)", "O(k)", "O(n²)"]}
+  answer={2}
+  hint="You must walk from the head one step at a time — up to k steps."
+/>
+
+<Complexity
+  rows={[
+    { operation: "Access by index", time: "O(n)", space: "O(1)", notes: "Walk from head" },
+    { operation: "Insert at head", time: "O(1)", space: "O(1)" },
+    { operation: "Insert at tail (no tail pointer)", time: "O(n)", space: "O(1)", notes: "Must walk to end" },
+    { operation: "Search by value", time: "O(n)", space: "O(1)" },
+    { operation: "Delete node (given prev pointer)", time: "O(1)", space: "O(1)" },
+  ]}
+/>
+
+<Practice
+  problems={[
+    { n: 1, name: "Reverse Linked List", slug: "reverse-linked-list", difficulty: "Easy", list: "NC 150" },
+    { n: 2, name: "Merge Two Sorted Lists", slug: "merge-two-sorted-lists", difficulty: "Easy", list: "NC 150" },
+    { n: 3, name: "Reorder List", slug: "reorder-list", difficulty: "Medium", list: "NC 150" },
+    { n: 4, name: "Remove Nth Node From End of List", slug: "remove-nth-node-from-end-of-list", difficulty: "Medium", list: "NC 150" },
+    { n: 5, name: "Copy List with Random Pointer", slug: "copy-list-with-random-pointer", difficulty: "Medium", list: "NC 150" },
+    { n: 6, name: "Add Two Numbers", slug: "add-two-numbers", difficulty: "Medium", list: "NC 150" },
+    { n: 7, name: "LRU Cache", slug: "lru-cache", difficulty: "Medium", list: "NC 150" },
+    { n: 8, name: "Merge k Sorted Lists", slug: "merge-k-sorted-lists", difficulty: "Hard", list: "NC 150" },
+  ]}
+/>

@@ -1,0 +1,218 @@
+---
+title: Recursion
+description: Base cases, call stacks, and tracing recursive programs.
+chapter: 01-foundations
+slug: recursion
+---
+
+# Recursion — A Function That Calls Itself
+
+<LessonObjective>
+
+By the end of this lesson you will be able to:
+
+- Explain recursion with the **base case** and **smaller problem** idea
+- Draw the **call stack** growing and shrinking
+- Trace `factorial` by hand for small n
+- Spot recursion that never stops or wastes repeated work
+
+</LessonObjective>
+
+<BeginnerIntuition>
+
+Stand between two mirrors. You see yourself, and a smaller copy, and a smaller copy… until the image is too tiny to see. That nesting is the **feeling** of recursion.
+
+In code, a **recursive** method solves a big job by asking a **smaller version of the same job** to finish first — then combines the answer.
+
+Real uses you will meet later: tree paths, subsets, maze search, divide-and-conquer.
+
+Two rules every recursive method needs:
+
+1. **Base case** — stop when the problem is small enough to answer directly.
+2. **Recursive case** — move toward that stop (smaller input).
+
+Without a base case, Java keeps calling until **StackOverflowError** — the call stack runs out of room.
+
+</BeginnerIntuition>
+
+## The problem we are solving
+
+Some structures are **nested** (folders inside folders, nodes in a tree). Loops are awkward; recursion matches the shape of the problem.
+
+We start with the classic teaching example: **factorial**.
+
+\[
+4! = 4 \times 3 \times 2 \times 1
+\]
+
+We can define: `factorial(n) = n × factorial(n - 1)`, and `factorial(1) = 1`.
+
+---
+
+<VisualExplanation>
+
+**Call stack = stack of sticky notes**
+
+Each call gets a note: “I am factorial(4), waiting for factorial(3).”
+
+```
+factorial(4)  waits...
+  factorial(3)  waits...
+    factorial(2)  waits...
+      factorial(1)  returns 1  ← base case
+    factorial(2)  returns 2
+  factorial(3)  returns 6
+factorial(4)  returns 24
+```
+
+</VisualExplanation>
+
+<MentalModel>
+
+**Trust the smaller call.**
+
+When writing `return n * factorial(n - 1)`, you do **not** simulate every level in your head. You assume `factorial(n - 1)` already returns the right answer for a smaller n. Your job is only:
+
+- when to stop, and
+- how to combine the smaller answer.
+
+Recursion is **not** magic — it is the call stack remembering unfinished work.
+
+</MentalModel>
+
+## Basic syntax
+
+```java
+int factorial(int n) {
+    if (n <= 1) return 1;           // base case — STOP
+    return n * factorial(n - 1);    // smaller problem first
+}
+```
+
+| Line | Why it exists |
+|------|----------------|
+| `if (n <= 1) return 1` | Without this, calls never end |
+| `factorial(n - 1)` | Problem shrinks toward 1 |
+| `n * ...` | Build full answer after smaller one returns |
+
+<StepWalkthrough>
+
+Trace `factorial(4)`:
+
+<IterationTrace
+  steps={[
+    { label: "Call factorial(4)", lines: ["Needs factorial(3)", "Pauses, pushes frame"] },
+    { label: "Call factorial(3)", lines: ["Needs factorial(2)"] },
+    { label: "Call factorial(2)", lines: ["Needs factorial(1)"] },
+    { label: "Call factorial(1)", lines: ["n <= 1 → return 1", "Stack starts popping"] },
+    { label: "Return to factorial(2)", lines: ["2 * 1 = 2"] },
+    { label: "Return to factorial(3)", lines: ["3 * 2 = 6"] },
+    { label: "Return to factorial(4)", lines: ["4 * 6 = 24"] },
+  ]}
+/>
+
+</StepWalkthrough>
+
+<Visualizer initial={`class Main {
+    public static int factorial(int n) {
+        if (n <= 1) return 1;
+        int sub = factorial(n - 1);
+        return n * sub;
+    }
+    public static void main(String[] args) {
+        int result = factorial(5);
+        System.out.println(result);
+    }
+}`} />
+
+Use the **Call stack** tab while stepping — watch frames appear and disappear.
+
+<MemoryVisualization>
+{`Stack at deepest point for factorial(4):
+
+  | factorial(1) | n=1  → about to return 1
+  | factorial(2) | n=2  → waiting
+  | factorial(3) | n=3  → waiting
+  | factorial(4) | n=4  → waiting
+  | main         |
+
+Each frame stores local variables (like n and sub).`}
+</MemoryVisualization>
+
+## Tree recursion (preview)
+
+Some methods call themselves **twice**:
+
+```java
+int fib(int n) {
+    if (n < 2) return n;
+    return fib(n - 1) + fib(n - 2);
+}
+```
+
+Same `fib(3)` gets recomputed many times → slow. **Memoization** (caching) fixes that later in the DP chapter.
+
+<Complexity
+  rows={[
+    { operation: "factorial(n)", time: "O(n)", space: "O(n)", notes: "Stack depth n" },
+    { operation: "fib(n) naive", time: "O(2^n)", space: "O(n)" },
+    { operation: "fib(n) memoized", time: "O(n)", space: "O(n)" },
+  ]}
+/>
+
+<CommonMistakes>
+
+- **No base case** → stack overflow.
+- **`factorial(n + 1)`** → moves away from stop — infinite recursion.
+- **Forgetting `return`** — caller gets garbage.
+- **Deep recursion in Java** — no tail-call optimization; very large n may overflow; use a loop when depth is huge.
+
+</CommonMistakes>
+
+## Practice examples
+
+**Brute:** Multiply with a loop — clear, safe for large n.
+
+**Recursive:** Teaches stack thinking — best for learning, not always for production depth.
+
+Both are correct; choose based on clarity and limits.
+
+<MiniChallenge>
+
+What does `factorial(0)` return with the code above? Why?
+
+<RevealAnswer title="Answer">
+1 — because `n <= 1` is true at 0, base case fires.
+</RevealAnswer>
+</MiniChallenge>
+
+<LessonRecap>
+
+- Recursion = **base case** + **smaller self-call** + **combine**.
+- The **call stack** holds paused calls until the base case unwinds.
+- Trace small examples by hand until the stack picture feels natural.
+- Java does not optimize tail recursion — watch depth on huge inputs.
+
+</LessonRecap>
+
+<Quiz
+  question="What happens if a recursive method has no base case?"
+  options={[
+    "Returns 0",
+    "StackOverflowError",
+    "Compile error always",
+    "Runs forever in one frame"
+  ]}
+  answer={1}
+  hint="Each call adds a stack frame until memory for the stack runs out."
+/>
+
+<Practice
+  problems={[
+    { n: 1, name: "Reverse Linked List", slug: "reverse-linked-list", difficulty: "Easy", list: "NC 150" },
+    { n: 2, name: "Fibonacci Number", slug: "fibonacci-number", difficulty: "Easy" },
+    { n: 3, name: "Pow(x, n)", slug: "powx-n", difficulty: "Medium", list: "NC 150" },
+    { n: 4, name: "Climbing Stairs", slug: "climbing-stairs", difficulty: "Easy", list: "NC 150" },
+    { n: 5, name: "Generate Parentheses", slug: "generate-parentheses", difficulty: "Medium", list: "NC 150" },
+  ]}
+/>

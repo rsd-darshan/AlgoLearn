@@ -1,0 +1,384 @@
+---
+title: Solutions
+description: Optimal Java solutions for every problem wired in this chapter.
+chapter: 12-backtracking
+slug: solutions
+---
+
+# Backtracking — Solutions
+
+## Subsets & Combinations
+
+<Solution n={1} name="Subsets" slug="subsets" difficulty="Medium" time="O(n · 2^n)" space="O(n)" list="NC 150">
+
+```java
+List<List<Integer>> subsets(int[] nums) {
+    List<List<Integer>> ans = new ArrayList<>();
+    bt(nums, 0, new ArrayList<>(), ans);
+    return ans;
+}
+void bt(int[] nums, int start, List<Integer> path, List<List<Integer>> ans) {
+    ans.add(new ArrayList<>(path));
+    for (int i = start; i < nums.length; i++) {
+        path.add(nums[i]);
+        bt(nums, i + 1, path, ans);
+        path.remove(path.size() - 1);
+    }
+}
+```
+</Solution>
+
+<Solution n={2} name="Subsets II" slug="subsets-ii" difficulty="Medium" time="O(n · 2^n)" space="O(n)" list="NC 150" idea="Sort, skip equal siblings at the same depth.">
+
+```java
+List<List<Integer>> subsetsWithDup(int[] nums) {
+    Arrays.sort(nums);
+    List<List<Integer>> ans = new ArrayList<>();
+    bt(nums, 0, new ArrayList<>(), ans);
+    return ans;
+}
+void bt(int[] nums, int start, List<Integer> path, List<List<Integer>> ans) {
+    ans.add(new ArrayList<>(path));
+    for (int i = start; i < nums.length; i++) {
+        if (i > start && nums[i] == nums[i - 1]) continue;
+        path.add(nums[i]);
+        bt(nums, i + 1, path, ans);
+        path.remove(path.size() - 1);
+    }
+}
+```
+</Solution>
+
+<Solution n={3} name="Combinations" slug="combinations" difficulty="Medium" time="O(k · C(n, k))" space="O(k)">
+
+```java
+List<List<Integer>> combine(int n, int k) {
+    List<List<Integer>> ans = new ArrayList<>();
+    bt(1, n, k, new ArrayList<>(), ans);
+    return ans;
+}
+void bt(int start, int n, int k, List<Integer> path, List<List<Integer>> ans) {
+    if (path.size() == k) { ans.add(new ArrayList<>(path)); return; }
+    for (int i = start; i <= n; i++) {
+        path.add(i);
+        bt(i + 1, n, k, path, ans);
+        path.remove(path.size() - 1);
+    }
+}
+```
+</Solution>
+
+<Solution n={4} name="Combination Sum" slug="combination-sum" difficulty="Medium" time="O(2^t)" space="O(t)" list="NC 150" idea="Reuse allowed → recurse with i, not i+1.">
+
+```java
+List<List<Integer>> combinationSum(int[] candidates, int target) {
+    Arrays.sort(candidates);
+    List<List<Integer>> ans = new ArrayList<>();
+    bt(candidates, target, 0, new ArrayList<>(), ans);
+    return ans;
+}
+void bt(int[] c, int target, int start, List<Integer> path, List<List<Integer>> ans) {
+    if (target == 0) { ans.add(new ArrayList<>(path)); return; }
+    for (int i = start; i < c.length; i++) {
+        if (c[i] > target) break;
+        path.add(c[i]);
+        bt(c, target - c[i], i, path, ans);
+        path.remove(path.size() - 1);
+    }
+}
+```
+</Solution>
+
+<Solution n={5} name="Combination Sum II" slug="combination-sum-ii" difficulty="Medium" time="O(2^n)" space="O(n)" list="NC 150" idea="No reuse + skip duplicate siblings.">
+
+```java
+List<List<Integer>> combinationSum2(int[] candidates, int target) {
+    Arrays.sort(candidates);
+    List<List<Integer>> ans = new ArrayList<>();
+    bt(candidates, target, 0, new ArrayList<>(), ans);
+    return ans;
+}
+void bt(int[] c, int target, int start, List<Integer> path, List<List<Integer>> ans) {
+    if (target == 0) { ans.add(new ArrayList<>(path)); return; }
+    for (int i = start; i < c.length; i++) {
+        if (i > start && c[i] == c[i - 1]) continue;
+        if (c[i] > target) break;
+        path.add(c[i]);
+        bt(c, target - c[i], i + 1, path, ans);
+        path.remove(path.size() - 1);
+    }
+}
+```
+</Solution>
+
+<Solution n={6} name="Letter Combinations of a Phone Number" slug="letter-combinations-of-a-phone-number" difficulty="Medium" time="O(4^n · n)" space="O(n)" list="NC 150">
+
+```java
+String[] PAD = { "", "", "abc", "def", "ghi", "jkl", "mno", "pqrs", "tuv", "wxyz" };
+List<String> letterCombinations(String digits) {
+    List<String> ans = new ArrayList<>();
+    if (digits.isEmpty()) return ans;
+    bt(digits, 0, new StringBuilder(), ans);
+    return ans;
+}
+void bt(String d, int i, StringBuilder cur, List<String> ans) {
+    if (i == d.length()) { ans.add(cur.toString()); return; }
+    for (char c : PAD[d.charAt(i) - '0'].toCharArray()) {
+        cur.append(c);
+        bt(d, i + 1, cur, ans);
+        cur.deleteCharAt(cur.length() - 1);
+    }
+}
+```
+</Solution>
+
+<Solution n={7} name="Palindrome Partitioning" slug="palindrome-partitioning" difficulty="Medium" time="O(n · 2^n)" space="O(n)" list="NC 150">
+
+```java
+List<List<String>> partition(String s) {
+    List<List<String>> ans = new ArrayList<>();
+    bt(s, 0, new ArrayList<>(), ans);
+    return ans;
+}
+void bt(String s, int start, List<String> path, List<List<String>> ans) {
+    if (start == s.length()) { ans.add(new ArrayList<>(path)); return; }
+    for (int end = start + 1; end <= s.length(); end++) {
+        if (!isPalindrome(s, start, end - 1)) continue;
+        path.add(s.substring(start, end));
+        bt(s, end, path, ans);
+        path.remove(path.size() - 1);
+    }
+}
+boolean isPalindrome(String s, int l, int r) {
+    while (l < r) if (s.charAt(l++) != s.charAt(r--)) return false;
+    return true;
+}
+```
+</Solution>
+
+## Permutations
+
+<Solution n={8} name="Permutations" slug="permutations" difficulty="Medium" time="O(n · n!)" space="O(n)" list="NC 150">
+
+```java
+List<List<Integer>> permute(int[] nums) {
+    List<List<Integer>> ans = new ArrayList<>();
+    bt(nums, new boolean[nums.length], new ArrayList<>(), ans);
+    return ans;
+}
+void bt(int[] nums, boolean[] used, List<Integer> path, List<List<Integer>> ans) {
+    if (path.size() == nums.length) { ans.add(new ArrayList<>(path)); return; }
+    for (int i = 0; i < nums.length; i++) {
+        if (used[i]) continue;
+        used[i] = true;
+        path.add(nums[i]);
+        bt(nums, used, path, ans);
+        used[i] = false;
+        path.remove(path.size() - 1);
+    }
+}
+```
+</Solution>
+
+<Solution n={9} name="Permutations II" slug="permutations-ii" difficulty="Medium" time="O(n · n!)" space="O(n)">
+
+```java
+List<List<Integer>> permuteUnique(int[] nums) {
+    Arrays.sort(nums);
+    List<List<Integer>> ans = new ArrayList<>();
+    bt(nums, new boolean[nums.length], new ArrayList<>(), ans);
+    return ans;
+}
+void bt(int[] nums, boolean[] used, List<Integer> path, List<List<Integer>> ans) {
+    if (path.size() == nums.length) { ans.add(new ArrayList<>(path)); return; }
+    for (int i = 0; i < nums.length; i++) {
+        if (used[i]) continue;
+        if (i > 0 && nums[i] == nums[i - 1] && !used[i - 1]) continue;
+        used[i] = true;
+        path.add(nums[i]);
+        bt(nums, used, path, ans);
+        used[i] = false;
+        path.remove(path.size() - 1);
+    }
+}
+```
+</Solution>
+
+<Solution n={10} name="Next Permutation" slug="next-permutation" difficulty="Medium" time="O(n)" space="O(1)">
+
+```java
+void nextPermutation(int[] nums) {
+    int n = nums.length, i = n - 2;
+    while (i >= 0 && nums[i] >= nums[i + 1]) i--;
+    if (i >= 0) {
+        int j = n - 1;
+        while (nums[j] <= nums[i]) j--;
+        int t = nums[i]; nums[i] = nums[j]; nums[j] = t;
+    }
+    int l = i + 1, r = n - 1;
+    while (l < r) { int t = nums[l]; nums[l++] = nums[r]; nums[r--] = t; }
+}
+```
+</Solution>
+
+<Solution n={11} name="Permutation Sequence" slug="permutation-sequence" difficulty="Hard" time="O(n²)" space="O(n)" idea="Factorial number system: pick the k/(n-1)! -th element repeatedly.">
+
+```java
+String getPermutation(int n, int k) {
+    int[] fact = new int[n + 1];
+    fact[0] = 1;
+    for (int i = 1; i <= n; i++) fact[i] = fact[i - 1] * i;
+    List<Integer> nums = new ArrayList<>();
+    for (int i = 1; i <= n; i++) nums.add(i);
+    StringBuilder sb = new StringBuilder();
+    k--;
+    for (int i = n; i >= 1; i--) {
+        int idx = k / fact[i - 1];
+        sb.append(nums.remove(idx));
+        k %= fact[i - 1];
+    }
+    return sb.toString();
+}
+```
+</Solution>
+
+## N-Queens
+
+<Solution n={12} name="N-Queens" slug="n-queens" difficulty="Hard" time="O(n!)" space="O(n)" list="NC 150">
+
+```java
+List<List<String>> solveNQueens(int n) {
+    List<List<String>> ans = new ArrayList<>();
+    int[] cols = new int[n];
+    Arrays.fill(cols, -1);
+    bt(0, n, cols, new boolean[n], new boolean[2 * n - 1], new boolean[2 * n - 1], ans);
+    return ans;
+}
+void bt(int row, int n, int[] cols, boolean[] cUsed, boolean[] d1, boolean[] d2, List<List<String>> ans) {
+    if (row == n) { ans.add(build(cols, n)); return; }
+    for (int c = 0; c < n; c++) {
+        int a = row + c, b = row - c + n - 1;
+        if (cUsed[c] || d1[a] || d2[b]) continue;
+        cols[row] = c; cUsed[c] = d1[a] = d2[b] = true;
+        bt(row + 1, n, cols, cUsed, d1, d2, ans);
+        cUsed[c] = d1[a] = d2[b] = false;
+    }
+}
+List<String> build(int[] cols, int n) {
+    List<String> board = new ArrayList<>();
+    for (int r = 0; r < n; r++) {
+        char[] row = new char[n];
+        Arrays.fill(row, '.');
+        row[cols[r]] = 'Q';
+        board.add(new String(row));
+    }
+    return board;
+}
+```
+</Solution>
+
+<Solution n={13} name="N-Queens II" slug="n-queens-ii" difficulty="Hard" time="O(n!)" space="O(n)">
+
+```java
+int totalNQueens(int n) {
+    int[] count = {0};
+    bt(0, n, new boolean[n], new boolean[2 * n - 1], new boolean[2 * n - 1], count);
+    return count[0];
+}
+void bt(int row, int n, boolean[] cUsed, boolean[] d1, boolean[] d2, int[] count) {
+    if (row == n) { count[0]++; return; }
+    for (int c = 0; c < n; c++) {
+        int a = row + c, b = row - c + n - 1;
+        if (cUsed[c] || d1[a] || d2[b]) continue;
+        cUsed[c] = d1[a] = d2[b] = true;
+        bt(row + 1, n, cUsed, d1, d2, count);
+        cUsed[c] = d1[a] = d2[b] = false;
+    }
+}
+```
+</Solution>
+
+<Solution n={14} name="Sudoku Solver" slug="sudoku-solver" difficulty="Hard" time="O(9^blanks)" space="O(1)">
+
+```java
+public void solveSudoku(char[][] board) { solve(board); }
+boolean solve(char[][] b) {
+    for (int r = 0; r < 9; r++)
+        for (int c = 0; c < 9; c++) {
+            if (b[r][c] != '.') continue;
+            for (char d = '1'; d <= '9'; d++) {
+                if (!ok(b, r, c, d)) continue;
+                b[r][c] = d;
+                if (solve(b)) return true;
+                b[r][c] = '.';
+            }
+            return false;
+        }
+    return true;
+}
+boolean ok(char[][] b, int r, int c, char d) {
+    for (int i = 0; i < 9; i++) {
+        if (b[r][i] == d) return false;
+        if (b[i][c] == d) return false;
+        if (b[(r / 3) * 3 + i / 3][(c / 3) * 3 + i % 3] == d) return false;
+    }
+    return true;
+}
+```
+</Solution>
+
+<Solution n={15} name="Word Search" slug="word-search" difficulty="Medium" time="O(n · m · 4^L)" space="O(L)" list="NC 150">
+
+```java
+public boolean exist(char[][] board, String word) {
+    for (int i = 0; i < board.length; i++)
+        for (int j = 0; j < board[0].length; j++)
+            if (dfs(board, i, j, word, 0)) return true;
+    return false;
+}
+boolean dfs(char[][] b, int i, int j, String w, int k) {
+    if (k == w.length()) return true;
+    if (i < 0 || i >= b.length || j < 0 || j >= b[0].length || b[i][j] != w.charAt(k)) return false;
+    char tmp = b[i][j];
+    b[i][j] = '#';
+    boolean found = dfs(b, i+1, j, w, k+1) || dfs(b, i-1, j, w, k+1)
+                 || dfs(b, i, j+1, w, k+1) || dfs(b, i, j-1, w, k+1);
+    b[i][j] = tmp;
+    return found;
+}
+```
+</Solution>
+
+<Solution n={16} name="Word Search II" slug="word-search-ii" difficulty="Hard" time="O(M · 4 · 3^(L-1) + total dict)" space="O(total dict)" list="NC 150" idea="Build a Trie of words, DFS the grid against the Trie.">
+
+```java
+class Node { Node[] c = new Node[26]; String word; }
+
+List<String> findWords(char[][] board, String[] words) {
+    Node root = new Node();
+    for (String w : words) {
+        Node cur = root;
+        for (char ch : w.toCharArray()) {
+            if (cur.c[ch - 'a'] == null) cur.c[ch - 'a'] = new Node();
+            cur = cur.c[ch - 'a'];
+        }
+        cur.word = w;
+    }
+    List<String> ans = new ArrayList<>();
+    for (int i = 0; i < board.length; i++)
+        for (int j = 0; j < board[0].length; j++) dfs(board, i, j, root, ans);
+    return ans;
+}
+void dfs(char[][] b, int i, int j, Node cur, List<String> ans) {
+    if (i < 0 || i >= b.length || j < 0 || j >= b[0].length) return;
+    char ch = b[i][j];
+    if (ch == '#' || cur.c[ch - 'a'] == null) return;
+    cur = cur.c[ch - 'a'];
+    if (cur.word != null) { ans.add(cur.word); cur.word = null; }
+    b[i][j] = '#';
+    dfs(b, i+1, j, cur, ans); dfs(b, i-1, j, cur, ans);
+    dfs(b, i, j+1, cur, ans); dfs(b, i, j-1, cur, ans);
+    b[i][j] = ch;
+}
+```
+</Solution>

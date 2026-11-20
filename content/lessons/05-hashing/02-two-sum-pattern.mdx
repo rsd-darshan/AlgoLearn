@@ -1,0 +1,278 @@
+---
+title: Two Sum Pattern
+description: Complement lookup and anagram grouping.
+chapter: 05-hashing
+slug: two-sum-pattern
+---
+
+# The Two Sum Pattern
+
+<LessonObjective>
+By the end of this lesson you will be able to:
+
+- Solve **Two Sum** with brute force (nested loops) and with a HashMap in one pass.
+- Explain the **complement** idea: for each number, ask "what partner do I need?"
+- Avoid using the same array index twice.
+- Recognize the pattern: *store what you have seen, ask the map for what you need*.
+</LessonObjective>
+
+<BeginnerIntuition>
+You have a list of numbers and a **target** sum. You need two numbers that add up to the target.
+
+Brute force: check every pair — like trying every combination of two people in a room to see if their ages add to 100.
+
+Smart approach: as you walk the list, for each number ask: **"Have I already seen the number I need to pair with this?"**
+
+That missing partner is the **complement**: `complement = target - currentNumber`.
+
+A **HashMap** (labeled drawers) remembers numbers you have already passed. Lookup is instant — you do not rescan the whole list.
+</BeginnerIntuition>
+
+<VisualExplanation>
+```
+nums = [2, 7, 11, 15],  target = 9
+
+At index 1 (value 7):
+  complement = 9 - 7 = 2
+  map already has key 2 → index 0
+  Found! pair is indices 0 and 1
+
+Map grows as we walk:
+  i=0: need 7, not in map → store key 2 at index 0
+  i=1: need 2, found at index 0 → return [0,1]
+```
+</VisualExplanation>
+
+<MentalModel>
+The **Two Sum pattern** in one sentence:
+
+> While scanning, store each value (and its index) in a map. Before storing, check if the **complement** is already there.
+
+This flips nested loops into a single pass:
+
+| Phase | Brute force | HashMap |
+|-------|-------------|---------|
+| For each element | Scan all later elements | Ask map for complement — O(1) |
+| Time | O(n²) | O(n) |
+| Space | O(1) | O(n) for the map |
+
+The same "store seen → query for partner" idea appears in anagram grouping, subarray sum, and many other problems. Master Two Sum first.
+</MentalModel>
+
+---
+
+## Brute force first: check every pair
+
+```java
+int[] twoSumBrute(int[] nums, int target) {
+    for (int i = 0; i < nums.length; i++) {
+        for (int j = i + 1; j < nums.length; j++) {
+            if (nums[i] + nums[j] == target) {
+                return new int[]{i, j};
+            }
+        }
+    }
+    return new int[]{-1, -1};
+}
+```
+
+Line by line:
+
+- Outer loop picks first index `i`.
+- Inner loop picks second index `j` **after** `i` (so you never reuse the same index).
+- If sum matches target, return both indices.
+- `j = i + 1` ensures each pair is checked once.
+
+Correct and easy to understand. On an array of length n, roughly n²/2 pairs — too slow for large inputs.
+
+<IterationTrace
+  steps={[
+    {
+      label: "nums = [2, 7, 11, 15], target = 9",
+      lines: [
+        "i=0, j=1: 2+7=9 ✓ → return [0, 1]",
+      ],
+    },
+    {
+      label: "Same array, trace if we continued brute force from i=0",
+      lines: [
+        "i=0, j=1: 2+7=9 (would return here)",
+        "i=0, j=2: 2+11=13",
+        "i=0, j=3: 2+15=17",
+        "i=1, j=2: 7+11=18",
+        "...",
+      ],
+    },
+  ]}
+/>
+
+---
+
+## One-pass HashMap solution
+
+```java
+int[] twoSum(int[] nums, int target) {
+    Map<Integer, Integer> seen = new HashMap<>();
+    for (int i = 0; i < nums.length; i++) {
+        int need = target - nums[i];
+        if (seen.containsKey(need)) {
+            return new int[]{seen.get(need), i};
+        }
+        seen.put(nums[i], i);
+    }
+    return new int[]{-1, -1};
+}
+```
+
+Line by line:
+
+| Line | What it does |
+|------|----------------|
+| `Map<Integer, Integer> seen` | Key = number value, value = index where we saw it. |
+| `for (int i = 0; …)` | Walk array left to right once. |
+| `int need = target - nums[i]` | What partner does `nums[i]` need? |
+| `seen.containsKey(need)` | Did we already pass that partner? |
+| `return … seen.get(need), i` | Yes — return earlier index and current index. |
+| `seen.put(nums[i], i)` | No match yet — remember this number for future elements. |
+
+**Order matters:** check **before** you insert the current number. Otherwise an element could match itself (e.g. target 6, value 3, map already has 3 from the same index).
+
+<StepWalkthrough>
+**Two Sum one-pass recipe**
+
+1. Create empty `Map<value, index>`.
+2. For each index `i`:
+   - Compute `need = target - nums[i]`.
+   - If map contains `need` → return `[map.get(need), i]`.
+   - Else `map.put(nums[i], i)`.
+3. No pair found → return sentinel (e.g. `[-1, -1]`).
+</StepWalkthrough>
+
+<IterationTrace
+  steps={[
+    {
+      label: "nums = [2, 7, 11, 15], target = 9",
+      lines: [
+        "i=0, nums[0]=2, need=7, map empty → no 7 → put key 2 at index 0",
+        "i=1, nums[1]=7, need=2, map has key 2 → return [0,1]",
+      ],
+    },
+    {
+      label: "nums = [3, 3], target = 6",
+      lines: [
+        "i=0, val=3, need=3, map empty → no → put key 3 at index 0",
+        "i=1, val=3, need=3, map has key 3 → yes → return [0,1]",
+      ],
+    },
+  ]}
+/>
+
+<MemoryVisualization>
+{`After i=0 on [2, 7, 11, 15], target 9:
+
+  seen map (value → index):
+    2 → 0
+
+At i=1, val=7, need=2:
+  lookup drawer labeled "2" → found index 0
+  answer: [0, 1]`}
+</MemoryVisualization>
+
+<Visualizer initial={`import java.util.*;
+
+class Main {
+    public static int[] twoSum(int[] nums, int target) {
+        Map<Integer, Integer> seen = new HashMap<>();
+        for (int i = 0; i < nums.length; i++) {
+            int need = target - nums[i];
+            if (seen.containsKey(need)) {
+                return new int[]{seen.get(need), i};
+            }
+            seen.put(nums[i], i);
+        }
+        return new int[]{-1, -1};
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {2, 7, 11, 15};
+        System.out.println(Arrays.toString(twoSum(nums, 9)));
+    }
+}`} />
+
+Step through: watch `need` and the map update each iteration.
+
+---
+
+## Same pattern: anagram grouping (brief preview)
+
+Group words that are anagrams by using a **canonical key** (sorted letters) in the map:
+
+```java
+Map<String, List<String>> groups = new HashMap<>();
+for (String w : words) {
+    char[] arr = w.toCharArray();
+    Arrays.sort(arr);
+    String key = new String(arr);
+    groups.computeIfAbsent(key, k -> new ArrayList<>()).add(w);
+}
+```
+
+Same idea: **derive a key → look up or create a bucket → store the item**. Two Sum uses `target - nums[i]` as the lookup key; anagrams use sorted letters.
+
+<Note title="Integer overflow">
+If values are huge, `nums[i] + nums[j]` can overflow `int`. Computing `need = target - nums[i]` avoids adding two large numbers together.
+</Note>
+
+<CommonMistakes>
+- **Inserting before checking** — causes an element to pair with itself when duplicate values exist.
+- **Using the same index twice** — the check-then-insert order prevents `i` from matching its own just-inserted entry in the same iteration (for distinct-index problems).
+- **Returning values instead of indices** — read the problem; Two Sum wants indices.
+- **Assuming sorted input** — the HashMap solution works on unsorted arrays. Sorted arrays enable a two-pointer approach (different technique).
+</CommonMistakes>
+
+<MiniChallenge>
+Trace `twoSum([1, 4, 5, 3], 8)` by hand. Write the map after each index. What pair is returned?
+
+<RevealAnswer title="Answer">
+i=0: need=7, empty map → store key 1 at index 0. i=1: need=4, not found → store key 4 at index 1. i=2: need=3, not found → store key 5 at index 2. i=3: need=5, found at index 2 → return [2,3] because 5+3=8.
+</RevealAnswer>
+</MiniChallenge>
+
+<LessonRecap>
+- **Two Sum:** find two indices whose values sum to `target`.
+- **Brute force:** nested loops O(n²).
+- **HashMap:** one pass — compute complement `target - nums[i]`, check map, then store.
+- **Check before insert** so you do not reuse the same index incorrectly.
+- Core pattern: **store what you've seen, ask for what you need**.
+</LessonRecap>
+
+<Quiz
+  question="Why do we call seen.put AFTER checking containsKey(need)?"
+  options={[
+    "put is slower than get",
+    "To avoid matching an element with itself at the same index",
+    "HashMap does not allow duplicates",
+    "put clears the map first",
+  ]}
+  answer={1}
+  hint="If you insert first, the current value might immediately match itself."
+/>
+
+<Complexity
+  rows={[
+    { operation: "Two Sum (brute force)", time: "O(n²)", space: "O(1)" },
+    { operation: "Two Sum (HashMap one pass)", time: "O(n)", space: "O(n)" },
+    { operation: "Two Sum (sorted + two pointers)", time: "O(n)", space: "O(1)", notes: "After O(n log n) sort" },
+  ]}
+/>
+
+<Practice
+  problems={[
+    { n: 1, name: "Two Sum", slug: "two-sum", difficulty: "Easy", list: "Blind 75" },
+    { n: 2, name: "Two Sum II - Input Array Is Sorted", slug: "two-sum-ii-input-array-is-sorted", difficulty: "Medium", list: "NC 150" },
+    { n: 3, name: "3Sum", slug: "3sum", difficulty: "Medium", list: "NC 150" },
+    { n: 4, name: "4Sum", slug: "4sum", difficulty: "Medium" },
+    { n: 5, name: "Subarray Sum Equals K", slug: "subarray-sum-equals-k", difficulty: "Medium" },
+    { n: 6, name: "Two Sum III - Data Structure Design", slug: "two-sum-iii-data-structure-design", difficulty: "Easy" },
+  ]}
+/>

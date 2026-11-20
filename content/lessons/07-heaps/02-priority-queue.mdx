@@ -1,0 +1,248 @@
+---
+title: PriorityQueue in Java
+description: API, comparators, and top-K problems.
+chapter: 07-heaps
+slug: priority-queue
+---
+
+# PriorityQueue in Java
+
+<LessonObjective>
+
+By the end of this lesson you will:
+
+- Use `PriorityQueue` as Java's built-in **priority line**
+- Build min-heaps and max-heaps with comparators safely
+- Solve **Top K** problems with a size-K heap (better than sorting everything)
+- Sketch the **two-heap median** trick
+- Avoid comparator overflow and "sorted iteration" traps
+
+</LessonObjective>
+
+<BeginnerIntuition>
+
+`PriorityQueue` is the standard library's heap. Call `offer` to join the line, `peek` to see who is at the front, `poll` to serve them. By default the front is the **smallest** integer — a **min-heap**.
+
+When you only care about the **K best** items out of millions, keep a small priority line of size **K** instead of sorting the whole crowd.
+
+</BeginnerIntuition>
+
+<MentalModel>
+
+**Priority line API**
+
+| Action | Method | Time |
+|--------|--------|------|
+| Enter line | `offer(x)` | O(log n) |
+| See front | `peek()` | O(1) |
+| Serve front | `poll()` | O(log n) |
+
+`n` is current queue size.
+
+</MentalModel>
+
+---
+
+## Min-heap and max-heap
+
+```java
+PriorityQueue<Integer> minHeap = new PriorityQueue<>();
+PriorityQueue<Integer> maxHeap = new PriorityQueue<>(Comparator.reverseOrder());
+
+minHeap.offer(5);
+minHeap.offer(2);
+minHeap.offer(8);
+int front = minHeap.peek();   // 2
+int served = minHeap.poll();  // 2
+```
+
+<MemoryVisualization>
+
+{`PriorityQueue holds an Object[] (or similar) backing store internally.
+
+  offer(5), offer(2), offer(8)  → heap array [2, 5, 8] conceptually
+  peek() reads index 0 without removing
+  poll() removes root, places last item at root, siftDown`}
+
+</MemoryVisualization>
+
+---
+
+## Custom comparators
+
+Sort pairs by second number (distance, frequency, etc.):
+
+```java
+PriorityQueue<int[]> pq = new PriorityQueue<>((a, b) -> Integer.compare(a[1], b[1]));
+
+class Edge { int to, weight; }
+PriorityQueue<Edge> dijkstra =
+    new PriorityQueue<>(Comparator.comparingInt(e -> e.weight));
+```
+
+<Note title="Comparator overflow">
+
+Avoid `(a, b) -> a[0] - b[0]` when values can be large or negative — subtraction overflows `int`. Prefer `Integer.compare(a[0], b[0])`.
+
+</Note>
+
+---
+
+## Brute force Top K: sort everything
+
+Find **2** most frequent in `[1,1,1,2,2,3]`:
+
+1. Count frequencies → `{1:3, 2:2, 3:1}`
+2. Sort all distinct keys by frequency → **O(u log u)** where `u` = unique count
+
+For huge arrays, that is wasteful if **K is small**.
+
+---
+
+## Top K with a size-K priority line
+
+Keep a **min-heap of size K** keyed by frequency. The root is the **weakest** among your K finalists — evict it when someone better arrives.
+
+<Visualizer initial={`import java.util.*;
+
+class Main {
+    public static int[] topK(int[] nums, int k) {
+        Map<Integer, Integer> freq = new HashMap<>();
+        for (int x : nums) freq.merge(x, 1, Integer::sum);
+
+        PriorityQueue<int[]> pq =
+            new PriorityQueue<>((a, b) -> Integer.compare(a[1], b[1]));
+        for (var e : freq.entrySet()) {
+            pq.offer(new int[]{e.getKey(), e.getValue()});
+            if (pq.size() > k) pq.poll();
+        }
+
+        int[] ans = new int[k];
+        for (int i = k - 1; i >= 0; i--) ans[i] = pq.poll()[0];
+        return ans;
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {1, 1, 1, 2, 2, 3};
+        System.out.println(Arrays.toString(topK(nums, 2)));
+    }
+}`} />
+
+<StepWalkthrough>
+
+**topK with k = 2 on frequencies `{1:3, 2:2, 3:1}`**
+
+1. Offer `[1,3]` → heap `[(1,3)]`
+2. Offer `[2,2]` → heap `[(2,2), (1,3)]` (min by freq at root)
+3. Offer `[3,1]` → size 3 > 2 → **poll** weakest `[3,1]`
+4. Final heap holds keys **1** and **2**
+
+</StepWalkthrough>
+
+<IterationTrace
+  steps={[
+    {
+      label: "After [1,3] and [2,2]",
+      lines: ["pq size = 2", "root frequency = 2 (weakest finalist)"],
+    },
+    {
+      label: "Offer [3,1]",
+      lines: ["size becomes 3", "poll [3,1] because 1 < 2", "keep top two frequencies"],
+    },
+  ]}
+/>
+
+**Time:** O(n) to count + O(u log k) heap work. **Space:** O(u + k).
+
+For **Kth largest element**, a size-K **min-heap** of values works the same way.
+
+---
+
+## Median from a data stream (two heaps)
+
+- **Max-heap `lo`** — lower half of numbers (front = largest of lower half)
+- **Min-heap `hi`** — upper half (front = smallest of upper half)
+
+Keep sizes balanced within one.
+
+```java
+PriorityQueue<Integer> lo = new PriorityQueue<>(Comparator.reverseOrder());
+PriorityQueue<Integer> hi = new PriorityQueue<>();
+
+void add(int x) {
+    lo.offer(x);
+    hi.offer(lo.poll());
+    if (hi.size() > lo.size()) lo.offer(hi.poll());
+}
+
+double median() {
+    return lo.size() == hi.size()
+        ? (lo.peek() + hi.peek()) / 2.0
+        : lo.peek();
+}
+```
+
+<VisualExplanation>
+
+Numbers arrive: `1, 5, 2, 8`
+
+After each `add`, `lo` holds the smaller half's "ceiling" and `hi` the larger half's "floor". Median is always at the tops of these two priority lines.
+
+</VisualExplanation>
+
+<Complexity
+  rows={[
+    { operation: "offer / poll", time: "O(log n)", space: "O(n)" },
+    { operation: "peek", time: "O(1)", space: "O(1)" },
+    { operation: "Sort all + take K", time: "O(n log n)", space: "O(n)" },
+    { operation: "Top K frequent (heap)", time: "O(n + u log k)", space: "O(n + k)" },
+    { operation: "Stream median (two heaps)", time: "O(log n) per add", space: "O(n)" },
+  ]}
+/>
+
+<CommonMistakes>
+
+- **Iterating the queue** — enhanced-for gives **heap order**, not sorted order
+- **Wrong heap size for Kth largest** — use min-heap of size K for largest; max-heap of size K for smallest
+- **Removing arbitrary object** — `remove(obj)` is O(n); design around poll/peek
+- **Mutating objects after offer** — changing sort keys breaks the heap; re-insert instead
+
+</CommonMistakes>
+
+<MiniChallenge>
+
+You want the **3 largest** numbers in a stream. Min-heap or max-heap of size 3? What gets polled when size exceeds 3?
+
+<RevealAnswer title="Answer">
+**Min-heap** of size 3. When size is 4, `poll()` removes the **smallest** among the four — the one that cannot be in the top 3.
+</RevealAnswer>
+
+</MiniChallenge>
+
+<Quiz
+  question="Default PriorityQueue<Integer> peek() returns which element?"
+  options={["Largest", "Smallest", "Most recently added", "Random"]}
+  answer={1}
+  hint="Default is a min-heap."
+/>
+
+<LessonRecap>
+
+- `PriorityQueue` = heap-backed **priority line**
+- `Comparator.reverseOrder()` for max-heap
+- **Top K** → heap of size K, not full sort
+- `Integer.compare` in comparators avoids overflow
+- Iteration order ≠ sorted order
+
+</LessonRecap>
+
+<Practice
+  problems={[
+    { n: 1, name: "Kth Largest Element in a Stream", slug: "kth-largest-element-in-a-stream", difficulty: "Easy", list: "NC 150" },
+    { n: 2, name: "Top K Frequent Elements", slug: "top-k-frequent-elements", difficulty: "Medium", list: "NC 150" },
+    { n: 3, name: "K Closest Points to Origin", slug: "k-closest-points-to-origin", difficulty: "Medium", list: "NC 150" },
+    { n: 4, name: "Task Scheduler", slug: "task-scheduler", difficulty: "Medium", list: "NC 150" },
+    { n: 5, name: "Design Twitter", slug: "design-twitter", difficulty: "Medium", list: "NC 150" },
+    { n: 6, name: "Find Median from Data Stream", slug: "find-median-from-data-stream", difficulty: "Hard", list: "NC 150" },
+  ]}
+/>

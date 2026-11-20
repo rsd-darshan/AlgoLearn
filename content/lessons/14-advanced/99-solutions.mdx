@@ -1,0 +1,213 @@
+---
+title: Solutions
+description: Optimal Java solutions for every problem wired in this chapter.
+chapter: 14-advanced
+slug: solutions
+---
+
+# Advanced Topics — Solutions
+
+## Segment Tree
+
+<Solution n={1} name="Range Sum Query - Mutable" slug="range-sum-query-mutable" difficulty="Medium" time="O(log n) per op" space="O(n)" idea="Fenwick (BIT) is simpler and faster constants.">
+
+```java
+class NumArray {
+    int[] f;
+    int n;
+    int[] a;
+    public NumArray(int[] nums) {
+        n = nums.length;
+        a = nums;
+        f = new int[n + 1];
+        for (int i = 0; i < n; i++) add(i + 1, nums[i]);
+    }
+    public void update(int index, int val) {
+        add(index + 1, val - a[index]);
+        a[index] = val;
+    }
+    public int sumRange(int l, int r) { return prefix(r + 1) - prefix(l); }
+    void add(int i, int d) { for (; i <= n; i += i & -i) f[i] += d; }
+    int prefix(int i) { int s = 0; for (; i > 0; i -= i & -i) s += f[i]; return s; }
+}
+```
+</Solution>
+
+<Solution n={2} name="Count of Smaller Numbers After Self" slug="count-of-smaller-numbers-after-self" difficulty="Hard" time="O(n log n)" space="O(n)" idea="Coordinate-compress, then walk right-to-left with a Fenwick tree.">
+
+```java
+List<Integer> countSmaller(int[] nums) {
+    int n = nums.length;
+    int[] sorted = nums.clone();
+    Arrays.sort(sorted);
+    Map<Integer, Integer> rank = new HashMap<>();
+    int r = 1;
+    for (int v : sorted) if (!rank.containsKey(v)) rank.put(v, r++);
+    int size = rank.size();
+    int[] f = new int[size + 1];
+    Integer[] ans = new Integer[n];
+    for (int i = n - 1; i >= 0; i--) {
+        int idx = rank.get(nums[i]);
+        int sum = 0;
+        for (int x = idx - 1; x > 0; x -= x & -x) sum += f[x];
+        ans[i] = sum;
+        for (int x = idx; x <= size; x += x & -x) f[x]++;
+    }
+    return Arrays.asList(ans);
+}
+```
+</Solution>
+
+<Solution n={3} name="The Skyline Problem" slug="the-skyline-problem" difficulty="Hard" time="O(n log n)" space="O(n)" idea="Sweep events by x; multiset (TreeMap) of active heights.">
+
+```java
+List<List<Integer>> getSkyline(int[][] buildings) {
+    List<int[]> events = new ArrayList<>();
+    for (int[] b : buildings) {
+        events.add(new int[]{b[0], -b[2]}); // start: sort taller first
+        events.add(new int[]{b[1], b[2]});  // end: remove height
+    }
+    events.sort((a, b) -> a[0] != b[0] ? a[0] - b[0] : a[1] - b[1]);
+
+    TreeMap<Integer, Integer> active = new TreeMap<>();
+    active.put(0, 1);
+    List<List<Integer>> ans = new ArrayList<>();
+    int prev = 0;
+
+    for (int[] e : events) {
+        int h = e[1];
+        if (h < 0) {
+            active.merge(-h, 1, Integer::sum);
+        } else {
+            active.merge(h, -1, Integer::sum);
+            if (active.get(h) == 0) active.remove(h);
+        }
+        int cur = active.lastKey();
+        if (cur != prev) {
+            ans.add(Arrays.asList(e[0], cur));
+            prev = cur;
+        }
+    }
+    return ans;
+}
+```
+</Solution>
+
+<Solution n={4} name="Range Module" slug="range-module" difficulty="Hard" time="O(log n) amortized" space="O(n)" idea="TreeMap of disjoint intervals.">
+
+```java
+class RangeModule {
+    TreeMap<Integer, Integer> m = new TreeMap<>();
+    public void addRange(int left, int right) {
+        var lo = m.floorEntry(left);
+        var hi = m.floorEntry(right);
+        if (lo != null && lo.getValue() >= left) left = lo.getKey();
+        if (hi != null && hi.getValue() > right) right = hi.getValue();
+        m.subMap(left, right).clear();
+        m.put(left, right);
+    }
+    public boolean queryRange(int left, int right) {
+        var e = m.floorEntry(left);
+        return e != null && e.getValue() >= right;
+    }
+    public void removeRange(int left, int right) {
+        var lo = m.floorEntry(left);
+        var hi = m.floorEntry(right);
+        if (hi != null && hi.getValue() > right) m.put(right, hi.getValue());
+        if (lo != null && lo.getValue() > left) m.put(lo.getKey(), left);
+        m.subMap(left, right).clear();
+    }
+}
+```
+</Solution>
+
+## KMP String Matching
+
+<Solution n={5} name="Find the Index of the First Occurrence in a String" slug="find-the-index-of-the-first-occurrence-in-a-string" difficulty="Easy" time="O(n + m)" space="O(m)">
+
+```java
+int strStr(String t, String p) {
+    if (p.isEmpty()) return 0;
+    int[] lps = lps(p);
+    int i = 0, j = 0;
+    while (i < t.length()) {
+        if (t.charAt(i) == p.charAt(j)) {
+            i++; j++;
+            if (j == p.length()) return i - j;
+        } else if (j > 0) j = lps[j - 1];
+        else i++;
+    }
+    return -1;
+}
+int[] lps(String p) {
+    int[] lps = new int[p.length()];
+    int len = 0;
+    for (int i = 1; i < p.length(); ) {
+        if (p.charAt(i) == p.charAt(len)) lps[i++] = ++len;
+        else if (len > 0) len = lps[len - 1];
+        else lps[i++] = 0;
+    }
+    return lps;
+}
+```
+</Solution>
+
+<Solution n={6} name="Repeated Substring Pattern" slug="repeated-substring-pattern" difficulty="Easy" time="O(n)" space="O(n)" idea="A repeats iff s+s (without first/last char) contains s.">
+
+```java
+boolean repeatedSubstringPattern(String s) {
+    String d = (s + s).substring(1, 2 * s.length() - 1);
+    return d.contains(s);
+}
+```
+</Solution>
+
+<Solution n={7} name="Shortest Palindrome" slug="shortest-palindrome" difficulty="Hard" time="O(n)" space="O(n)" idea="KMP failure function on s + '#' + reverse(s) gives the longest palindrome prefix.">
+
+```java
+String shortestPalindrome(String s) {
+    String rev = new StringBuilder(s).reverse().toString();
+    String combined = s + "#" + rev;
+    int n = combined.length();
+    int[] lps = new int[n];
+    int len = 0;
+    for (int i = 1; i < n; ) {
+        if (combined.charAt(i) == combined.charAt(len)) lps[i++] = ++len;
+        else if (len > 0) len = lps[len - 1];
+        else lps[i++] = 0;
+    }
+    return rev.substring(0, s.length() - lps[n - 1]) + s;
+}
+```
+</Solution>
+
+<Solution n={8} name="Longest Happy Prefix" slug="longest-happy-prefix" difficulty="Hard" time="O(n)" space="O(n)">
+
+```java
+String longestPrefix(String s) {
+    int n = s.length();
+    int[] lps = new int[n];
+    int len = 0;
+    for (int i = 1; i < n; ) {
+        if (s.charAt(i) == s.charAt(len)) lps[i++] = ++len;
+        else if (len > 0) len = lps[len - 1];
+        else lps[i++] = 0;
+    }
+    return s.substring(0, lps[n - 1]);
+}
+```
+</Solution>
+
+<Solution n={9} name="Repeated DNA Sequences" slug="repeated-dna-sequences" difficulty="Medium" time="O(n)" space="O(n)" idea="Sliding 10-letter window; HashSet of seen substrings.">
+
+```java
+List<String> findRepeatedDnaSequences(String s) {
+    Set<String> seen = new HashSet<>(), repeated = new HashSet<>();
+    for (int i = 0; i + 10 <= s.length(); i++) {
+        String sub = s.substring(i, i + 10);
+        if (!seen.add(sub)) repeated.add(sub);
+    }
+    return new ArrayList<>(repeated);
+}
+```
+</Solution>

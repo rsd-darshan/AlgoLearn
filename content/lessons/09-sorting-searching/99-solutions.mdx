@@ -1,0 +1,222 @@
+---
+title: Solutions
+description: Optimal Java solutions for every problem wired in this chapter.
+chapter: 09-sorting-searching
+slug: solutions
+---
+
+# Sorting & Searching — Solutions
+
+## Comparison Sorts
+
+<Solution n={1} name="Sort an Array" slug="sort-an-array" difficulty="Medium" time="O(n log n)" space="O(log n)" idea="Built-in dual-pivot quicksort; for guaranteed O(n log n) worst case, use merge sort.">
+
+```java
+int[] sortArray(int[] nums) {
+    Arrays.sort(nums);
+    return nums;
+}
+```
+</Solution>
+
+<Solution n={2} name="Sort Colors" slug="sort-colors" difficulty="Medium" time="O(n)" space="O(1)" idea="Dutch national flag — three pointers.">
+
+```java
+void sortColors(int[] nums) {
+    int l = 0, r = nums.length - 1, i = 0;
+    while (i <= r) {
+        if (nums[i] == 0) { int t = nums[l]; nums[l++] = nums[i]; nums[i++] = t; }
+        else if (nums[i] == 2) { int t = nums[r]; nums[r--] = nums[i]; nums[i] = t; }
+        else i++;
+    }
+}
+```
+</Solution>
+
+<Solution n={3} name="Largest Number" slug="largest-number" difficulty="Medium" time="O(n log n · k)" space="O(n · k)" idea="Sort by custom comparator: a + b vs b + a (string concat).">
+
+```java
+String largestNumber(int[] nums) {
+    String[] s = new String[nums.length];
+    for (int i = 0; i < nums.length; i++) s[i] = Integer.toString(nums[i]);
+    Arrays.sort(s, (a, b) -> (b + a).compareTo(a + b));
+    if (s[0].equals("0")) return "0";
+    StringBuilder sb = new StringBuilder();
+    for (String x : s) sb.append(x);
+    return sb.toString();
+}
+```
+</Solution>
+
+<Solution n={4} name="Merge Intervals" slug="merge-intervals" difficulty="Medium" time="O(n log n)" space="O(n)" list="NC 150" idea="See Greedy → Solutions.">
+
+```java
+// See Greedy → Solutions.
+```
+</Solution>
+
+## Binary Search
+
+<Solution n={5} name="Binary Search" slug="binary-search" difficulty="Easy" time="O(log n)" space="O(1)" list="NC 150">
+
+```java
+int search(int[] nums, int target) {
+    int lo = 0, hi = nums.length - 1;
+    while (lo <= hi) {
+        int mid = (lo + hi) >>> 1;
+        if (nums[mid] == target) return mid;
+        if (nums[mid] < target) lo = mid + 1;
+        else hi = mid - 1;
+    }
+    return -1;
+}
+```
+</Solution>
+
+<Solution n={6} name="Search a 2D Matrix" slug="search-a-2d-matrix" difficulty="Medium" time="O(log(n · m))" space="O(1)" list="NC 150" idea="Treat the matrix as a 1D sorted array; map mid → (mid / cols, mid % cols).">
+
+```java
+boolean searchMatrix(int[][] m, int target) {
+    int rows = m.length, cols = m[0].length;
+    int lo = 0, hi = rows * cols - 1;
+    while (lo <= hi) {
+        int mid = (lo + hi) >>> 1;
+        int v = m[mid / cols][mid % cols];
+        if (v == target) return true;
+        if (v < target) lo = mid + 1;
+        else hi = mid - 1;
+    }
+    return false;
+}
+```
+</Solution>
+
+<Solution n={7} name="Koko Eating Bananas" slug="koko-eating-bananas" difficulty="Medium" time="O(n log M)" space="O(1)" list="NC 150" idea="Binary search the speed; feasibility = ceiling sum of piles/k.">
+
+```java
+int minEatingSpeed(int[] piles, int h) {
+    int lo = 1, hi = 0;
+    for (int p : piles) hi = Math.max(hi, p);
+    while (lo < hi) {
+        int mid = (lo + hi) >>> 1;
+        long hours = 0;
+        for (int p : piles) hours += (p + mid - 1) / mid;
+        if (hours <= h) hi = mid; else lo = mid + 1;
+    }
+    return lo;
+}
+```
+</Solution>
+
+<Solution n={8} name="Find Minimum in Rotated Sorted Array" slug="find-minimum-in-rotated-sorted-array" difficulty="Medium" time="O(log n)" space="O(1)" list="NC 150">
+
+```java
+int findMin(int[] nums) {
+    int lo = 0, hi = nums.length - 1;
+    while (lo < hi) {
+        int mid = (lo + hi) >>> 1;
+        if (nums[mid] > nums[hi]) lo = mid + 1;
+        else hi = mid;
+    }
+    return nums[lo];
+}
+```
+</Solution>
+
+<Solution n={9} name="Search in Rotated Sorted Array" slug="search-in-rotated-sorted-array" difficulty="Medium" time="O(log n)" space="O(1)" list="NC 150" idea="Identify which half is sorted, then check if target lies in it.">
+
+```java
+int search(int[] nums, int target) {
+    int lo = 0, hi = nums.length - 1;
+    while (lo <= hi) {
+        int mid = (lo + hi) >>> 1;
+        if (nums[mid] == target) return mid;
+        if (nums[lo] <= nums[mid]) {
+            if (target >= nums[lo] && target < nums[mid]) hi = mid - 1;
+            else lo = mid + 1;
+        } else {
+            if (target > nums[mid] && target <= nums[hi]) lo = mid + 1;
+            else hi = mid - 1;
+        }
+    }
+    return -1;
+}
+```
+</Solution>
+
+<Solution n={10} name="Time Based Key-Value Store" slug="time-based-key-value-store" difficulty="Medium" time="O(log n) per get" space="O(n)" list="NC 150" idea="Per-key sorted list of (timestamp, value); binary search the largest timestamp ≤ t.">
+
+```java
+class TimeMap {
+    Map<String, List<int[]>> map = new HashMap<>();
+    Map<String, List<String>> vals = new HashMap<>();
+    public void set(String key, String value, int timestamp) {
+        map.computeIfAbsent(key, k -> new ArrayList<>()).add(new int[]{timestamp, 0});
+        vals.computeIfAbsent(key, k -> new ArrayList<>()).add(value);
+    }
+    public String get(String key, int timestamp) {
+        List<int[]> arr = map.get(key);
+        if (arr == null) return "";
+        int lo = 0, hi = arr.size() - 1, ans = -1;
+        while (lo <= hi) {
+            int mid = (lo + hi) >>> 1;
+            if (arr.get(mid)[0] <= timestamp) { ans = mid; lo = mid + 1; }
+            else hi = mid - 1;
+        }
+        return ans == -1 ? "" : vals.get(key).get(ans);
+    }
+}
+```
+</Solution>
+
+<Solution n={11} name="Median of Two Sorted Arrays" slug="median-of-two-sorted-arrays" difficulty="Hard" time="O(log(min(n, m)))" space="O(1)" list="NC 150" idea="Binary search the partition in the shorter array.">
+
+```java
+double findMedianSortedArrays(int[] a, int[] b) {
+    if (a.length > b.length) return findMedianSortedArrays(b, a);
+    int n = a.length, m = b.length, half = (n + m + 1) / 2;
+    int lo = 0, hi = n;
+    while (lo <= hi) {
+        int i = (lo + hi) >>> 1;
+        int j = half - i;
+        int aL = i == 0 ? Integer.MIN_VALUE : a[i - 1];
+        int aR = i == n ? Integer.MAX_VALUE : a[i];
+        int bL = j == 0 ? Integer.MIN_VALUE : b[j - 1];
+        int bR = j == m ? Integer.MAX_VALUE : b[j];
+        if (aL <= bR && bL <= aR) {
+            if (((n + m) & 1) == 1) return Math.max(aL, bL);
+            return (Math.max(aL, bL) + Math.min(aR, bR)) / 2.0;
+        }
+        if (aL > bR) hi = i - 1; else lo = i + 1;
+    }
+    return 0;
+}
+```
+</Solution>
+
+<Solution n={12} name="Kth Largest Element in an Array" slug="kth-largest-element-in-an-array" difficulty="Medium" time="O(n) average" space="O(1)" list="NC 150" idea="QuickSelect with random pivot — O(n) expected, O(n²) worst.">
+
+```java
+int findKthLargest(int[] nums, int k) {
+    int target = nums.length - k;
+    int lo = 0, hi = nums.length - 1;
+    Random rnd = new Random();
+    while (lo <= hi) {
+        int p = lo + rnd.nextInt(hi - lo + 1);
+        int pIdx = partition(nums, lo, hi, p);
+        if (pIdx == target) return nums[pIdx];
+        if (pIdx < target) lo = pIdx + 1; else hi = pIdx - 1;
+    }
+    return -1;
+}
+int partition(int[] a, int lo, int hi, int p) {
+    int piv = a[p];
+    int t = a[p]; a[p] = a[hi]; a[hi] = t;
+    int store = lo;
+    for (int i = lo; i < hi; i++)
+        if (a[i] < piv) { int x = a[i]; a[i] = a[store]; a[store++] = x; }
+    int x = a[store]; a[store] = a[hi]; a[hi] = x;
+    return store;
+}
+```
+</Solution>

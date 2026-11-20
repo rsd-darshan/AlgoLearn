@@ -1,0 +1,265 @@
+---
+title: Binary Search Trees
+description: Search, insert, delete in a BST.
+chapter: 06-trees
+slug: bst
+---
+
+# Binary Search Trees
+
+<LessonObjective>
+
+By the end of this lesson you will:
+
+- State the **BST rule**: left subtree keys smaller, right subtree keys larger
+- Search by walking one path down (better than scanning every node)
+- Insert and delete while keeping the rule true
+- Validate a BST with **global** min/max bounds, not only parent checks
+- See why an unbalanced BST degrades to linked-list speed
+
+</LessonObjective>
+
+<BeginnerIntuition>
+
+A **binary search tree** is a family tree of numbers with a strict seating rule at every table: everyone in the **left** branch holds a **smaller** number; everyone in the **right** branch holds a **larger** number. That rule applies to **entire subtrees**, not only to immediate children.
+
+Because of that rule, **inorder traversal** (left → node → right) prints values in **sorted order** — like reading names alphabetically down one branch of the family chart.
+
+</BeginnerIntuition>
+
+<VisualExplanation>
+
+```
+        5
+       / \
+      3   8
+     / \   \
+    1   4   9
+```
+
+- Everything left of `5` is `< 5` (not only `3`)
+- Everything right of `5` is `> 5`
+- Inorder: `1, 3, 4, 5, 8, 9` — sorted
+
+</VisualExplanation>
+
+<MentalModel>
+
+**Branching paths with a compass.** At each node ask: is my target smaller (go left) or larger (go right)? You never need to backtrack if the tree obeys the BST rule. One path from root — length = tree **height** `h`.
+
+</MentalModel>
+
+---
+
+## Brute force search: check every node
+
+Without BST structure, finding `4` means visiting every node until you hit it — **O(n)**.
+
+On the tree above, a linear scan might visit `5, 3, 1, 4` — four nodes. With BST logic you walk `5 → 3 → 4` — three nodes. On a balanced tree with `n` nodes, that is **O(log n)**; on a straight line (only right children), it is still **O(n)**.
+
+---
+
+## BST search (one path down)
+
+<Visualizer initial={`class TreeNode {
+    int val;
+    TreeNode left, right;
+    TreeNode(int v) { val = v; }
+}
+
+class Main {
+    public static TreeNode search(TreeNode root, int target) {
+        while (root != null && root.val != target) {
+            root = target < root.val ? root.left : root.right;
+        }
+        return root;
+    }
+
+    public static void main(String[] args) {
+        TreeNode root = new TreeNode(5);
+        root.left = new TreeNode(3);
+        root.right = new TreeNode(8);
+        root.left.left = new TreeNode(1);
+        root.left.right = new TreeNode(4);
+        root.right.right = new TreeNode(9);
+
+        TreeNode found = search(root, 4);
+        System.out.println(found != null ? found.val : "miss");
+    }
+}`} />
+
+<StepWalkthrough>
+
+**Search for `4`**
+
+1. At `5`: `4 < 5` → go **left**
+2. At `3`: `4 > 3` → go **right**
+3. At `4`: match → return this node
+
+**Search for `7`:** `5 → 8 → null` → miss
+
+</StepWalkthrough>
+
+<IterationTrace
+  steps={[
+    {
+      label: "target = 4, root = 5",
+      lines: ["4 < 5 → root = left child (3)"],
+    },
+    {
+      label: "root = 3",
+      lines: ["4 > 3 → root = right child (4)"],
+    },
+    {
+      label: "root = 4",
+      lines: ["root.val == target → return node with val 4"],
+    },
+  ]}
+/>
+
+```java
+TreeNode search(TreeNode root, int target) {
+    while (root != null && root.val != target) {
+        root = target < root.val ? root.left : root.right;
+    }
+    return root;
+}
+```
+
+---
+
+## Insert
+
+Walk the same path; when you fall off the tree (`null`), attach a new node.
+
+```java
+TreeNode insert(TreeNode root, int v) {
+    if (root == null) return new TreeNode(v);
+    if (v < root.val) root.left = insert(root.left, v);
+    else if (v > root.val) root.right = insert(root.right, v);
+    return root;
+}
+```
+
+<MemoryVisualization>
+
+{`Insert 6 into the example tree:
+
+  Walk: 5 → 8 (6 < 8) → null at left of 8
+  New TreeNode(6) allocated on heap
+  node 8.left reference now points to that object`}
+
+</MemoryVisualization>
+
+---
+
+## Delete (three cases)
+
+1. **No children** — remove link (`return null`)
+2. **One child** — bypass node, return the non-null child
+3. **Two children** — copy **inorder successor** (smallest in right subtree) into node, delete successor
+
+```java
+TreeNode delete(TreeNode root, int key) {
+    if (root == null) return null;
+    if (key < root.val) root.left = delete(root.left, key);
+    else if (key > root.val) root.right = delete(root.right, key);
+    else {
+        if (root.left == null) return root.right;
+        if (root.right == null) return root.left;
+        TreeNode succ = root.right;
+        while (succ.left != null) succ = succ.left;
+        root.val = succ.val;
+        root.right = delete(root.right, succ.val);
+    }
+    return root;
+}
+```
+
+<StepWalkthrough>
+
+**Delete node `3` (two children) from the example**
+
+1. Find `3` — has left `1` and right `4`
+2. Successor = smallest in right subtree → `4`
+3. Copy `4` into `3`'s position → node value becomes `4`
+4. Delete `4` from right subtree (case 0 or 1 child)
+
+</StepWalkthrough>
+
+---
+
+## Validate BST (global bounds)
+
+Checking only `left.val < root.val < right.val` is **not enough**. A deep left node could still be too large.
+
+Pass allowable range `(lo, hi)` down the tree:
+
+```java
+boolean valid(TreeNode root, long lo, long hi) {
+    if (root == null) return true;
+    if (root.val <= lo || root.val >= hi) return false;
+    return valid(root.left, lo, root.val)
+        && valid(root.right, root.val, hi);
+}
+
+boolean isValidBST(TreeNode root) {
+    return valid(root, Long.MIN_VALUE, Long.MAX_VALUE);
+}
+```
+
+<CommonMistakes>
+
+- **Only comparing node to its children** — validation needs **global** bounds per subtree
+- **Unbalanced BST** — inserting sorted data `1,2,3,4,5` makes a right spine; operations become **O(n)**. Production Java uses `TreeMap` / `TreeSet` (balanced trees)
+- **Duplicates** — problem may say "no duplicates", "go left on equal", or "count equal"; read the statement
+- **`int` overflow in bounds** — use `long` for `lo` / `hi` when values are near `Integer.MAX_VALUE`
+
+</CommonMistakes>
+
+<Complexity
+  rows={[
+    { operation: "Search / insert / delete", time: "O(h)", space: "O(h)", notes: "Balanced h = log n" },
+    { operation: "Brute scan all nodes", time: "O(n)", space: "O(1)" },
+    { operation: "Inorder → sorted list", time: "O(n)", space: "O(n)" },
+    { operation: "Validate BST", time: "O(n)", space: "O(h)" },
+    { operation: "Kth smallest", time: "O(h + k)", space: "O(h)" },
+  ]}
+/>
+
+<MiniChallenge>
+
+Is this a valid BST? Root `10`, left `5`, right `15`, left-right `12`.
+
+<RevealAnswer title="Answer">
+**No.** Node `12` is in the left subtree of `10`, so it must be `< 10`, but `12 > 10`. Parent-child checks look fine; global bounds fail.
+</RevealAnswer>
+
+</MiniChallenge>
+
+<Quiz
+  question="You insert 1, 2, 3, 4, 5 in order into an empty BST. What is the height?"
+  options={["O(log n)", "O(1)", "O(n)", "O(n log n)"]}
+  answer={2}
+  hint="Each new value goes to the right of the previous — a straight line."
+/>
+
+<LessonRecap>
+
+- BST = **ordering rule on whole subtrees**, not only direct children
+- Search / insert / delete follow **one path** — **O(h)** time
+- Delete with two children uses **inorder successor**
+- Validation needs **(lo, hi)** passed recursively
+- Skewed BST → **O(n)**; balanced → **O(log n)**
+
+</LessonRecap>
+
+<Practice
+  problems={[
+    { n: 1, name: "Validate Binary Search Tree", slug: "validate-binary-search-tree", difficulty: "Medium", list: "NC 150" },
+    { n: 2, name: "Kth Smallest Element in a BST", slug: "kth-smallest-element-in-a-bst", difficulty: "Medium", list: "NC 150" },
+    { n: 3, name: "Lowest Common Ancestor of a Binary Search Tree", slug: "lowest-common-ancestor-of-a-binary-search-tree", difficulty: "Medium", list: "NC 150" },
+    { n: 4, name: "Insert into a Binary Search Tree", slug: "insert-into-a-binary-search-tree", difficulty: "Medium" },
+    { n: 5, name: "Delete Node in a BST", slug: "delete-node-in-a-bst", difficulty: "Medium" },
+  ]}
+/>

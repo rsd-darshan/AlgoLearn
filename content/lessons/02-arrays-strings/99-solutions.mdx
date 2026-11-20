@@ -1,0 +1,360 @@
+---
+title: Solutions
+description: Optimal Java solutions for every problem wired in this chapter.
+chapter: 02-arrays-strings
+slug: solutions
+---
+
+# Arrays & Strings — Solutions
+
+Optimal Java answer + most reliable time/space complexity for every problem in this chapter's Practice lists.
+
+## Arrays Basics
+
+<Solution n={1} name="Best Time to Buy and Sell Stock" slug="best-time-to-buy-and-sell-stock" difficulty="Easy" time="O(n)" space="O(1)" list="Blind 75" idea="Track running min price, update best profit.">
+
+```java
+int maxProfit(int[] prices) {
+    int min = Integer.MAX_VALUE, best = 0;
+    for (int p : prices) {
+        if (p < min) min = p;
+        else if (p - min > best) best = p - min;
+    }
+    return best;
+}
+```
+</Solution>
+
+<Solution n={2} name="Product of Array Except Self" slug="product-of-array-except-self" difficulty="Medium" time="O(n)" space="O(1)" list="NC 150" idea="Two passes: prefix products then suffix products into the answer.">
+
+```java
+int[] productExceptSelf(int[] nums) {
+    int n = nums.length;
+    int[] ans = new int[n];
+    ans[0] = 1;
+    for (int i = 1; i < n; i++) ans[i] = ans[i - 1] * nums[i - 1];
+    int right = 1;
+    for (int i = n - 1; i >= 0; i--) {
+        ans[i] *= right;
+        right *= nums[i];
+    }
+    return ans;
+}
+```
+</Solution>
+
+<Solution n={3} name="Rotate Array" slug="rotate-array" difficulty="Medium" time="O(n)" space="O(1)" idea="Reverse the whole array, then reverse the two halves split at k.">
+
+```java
+void rotate(int[] nums, int k) {
+    int n = nums.length;
+    k %= n;
+    reverse(nums, 0, n - 1);
+    reverse(nums, 0, k - 1);
+    reverse(nums, k, n - 1);
+}
+void reverse(int[] a, int l, int r) {
+    while (l < r) { int t = a[l]; a[l++] = a[r]; a[r--] = t; }
+}
+```
+</Solution>
+
+<Solution n={4} name="Set Matrix Zeroes" slug="set-matrix-zeroes" difficulty="Medium" time="O(n · m)" space="O(1)" list="NC 150" idea="Use row 0 and column 0 themselves as the zero markers.">
+
+```java
+void setZeroes(int[][] m) {
+    int rows = m.length, cols = m[0].length;
+    boolean firstRow = false, firstCol = false;
+    for (int j = 0; j < cols; j++) if (m[0][j] == 0) firstRow = true;
+    for (int i = 0; i < rows; i++) if (m[i][0] == 0) firstCol = true;
+    for (int i = 1; i < rows; i++)
+        for (int j = 1; j < cols; j++)
+            if (m[i][j] == 0) { m[i][0] = 0; m[0][j] = 0; }
+    for (int i = 1; i < rows; i++)
+        for (int j = 1; j < cols; j++)
+            if (m[i][0] == 0 || m[0][j] == 0) m[i][j] = 0;
+    if (firstRow) for (int j = 0; j < cols; j++) m[0][j] = 0;
+    if (firstCol) for (int i = 0; i < rows; i++) m[i][0] = 0;
+}
+```
+</Solution>
+
+## Two Pointers
+
+<Solution n={5} name="Valid Palindrome" slug="valid-palindrome" difficulty="Easy" time="O(n)" space="O(1)" list="NC 150" idea="Two pointers, skip non-alphanumeric, compare lowercased.">
+
+```java
+boolean isPalindrome(String s) {
+    int l = 0, r = s.length() - 1;
+    while (l < r) {
+        while (l < r && !Character.isLetterOrDigit(s.charAt(l))) l++;
+        while (l < r && !Character.isLetterOrDigit(s.charAt(r))) r--;
+        if (Character.toLowerCase(s.charAt(l++)) != Character.toLowerCase(s.charAt(r--)))
+            return false;
+    }
+    return true;
+}
+```
+</Solution>
+
+<Solution n={6} name="Two Sum II - Input Array Is Sorted" slug="two-sum-ii-input-array-is-sorted" difficulty="Medium" time="O(n)" space="O(1)" list="NC 150" idea="Pointers at both ends, shrink based on sum vs target.">
+
+```java
+int[] twoSum(int[] numbers, int target) {
+    int l = 0, r = numbers.length - 1;
+    while (l < r) {
+        int sum = numbers[l] + numbers[r];
+        if (sum == target) return new int[]{l + 1, r + 1};
+        if (sum < target) l++; else r--;
+    }
+    return new int[]{-1, -1};
+}
+```
+</Solution>
+
+<Solution n={7} name="3Sum" slug="3sum" difficulty="Medium" time="O(n²)" space="O(1)" list="NC 150" idea="Sort, fix i, two-pointer on the rest. Skip duplicates.">
+
+```java
+List<List<Integer>> threeSum(int[] nums) {
+    Arrays.sort(nums);
+    List<List<Integer>> ans = new ArrayList<>();
+    for (int i = 0; i < nums.length - 2; i++) {
+        if (i > 0 && nums[i] == nums[i - 1]) continue;
+        int l = i + 1, r = nums.length - 1;
+        while (l < r) {
+            int s = nums[i] + nums[l] + nums[r];
+            if (s < 0) l++;
+            else if (s > 0) r--;
+            else {
+                ans.add(List.of(nums[i], nums[l], nums[r]));
+                while (l < r && nums[l] == nums[l + 1]) l++;
+                while (l < r && nums[r] == nums[r - 1]) r--;
+                l++; r--;
+            }
+        }
+    }
+    return ans;
+}
+```
+</Solution>
+
+<Solution n={8} name="Container With Most Water" slug="container-with-most-water" difficulty="Medium" time="O(n)" space="O(1)" list="NC 150" idea="Two pointers, always move the shorter line.">
+
+```java
+int maxArea(int[] height) {
+    int l = 0, r = height.length - 1, best = 0;
+    while (l < r) {
+        int h = Math.min(height[l], height[r]);
+        best = Math.max(best, h * (r - l));
+        if (height[l] < height[r]) l++; else r--;
+    }
+    return best;
+}
+```
+</Solution>
+
+<Solution n={9} name="Trapping Rain Water" slug="trapping-rain-water" difficulty="Hard" time="O(n)" space="O(1)" list="NC 150" idea="Two pointers tracking leftMax and rightMax.">
+
+```java
+int trap(int[] h) {
+    int l = 0, r = h.length - 1, lMax = 0, rMax = 0, ans = 0;
+    while (l < r) {
+        if (h[l] < h[r]) {
+            lMax = Math.max(lMax, h[l]);
+            ans += lMax - h[l++];
+        } else {
+            rMax = Math.max(rMax, h[r]);
+            ans += rMax - h[r--];
+        }
+    }
+    return ans;
+}
+```
+</Solution>
+
+<Solution n={10} name="Remove Duplicates from Sorted Array" slug="remove-duplicates-from-sorted-array" difficulty="Easy" time="O(n)" space="O(1)" idea="Slow/fast pointers; slow writes the next unique value.">
+
+```java
+int removeDuplicates(int[] nums) {
+    int k = 1;
+    for (int i = 1; i < nums.length; i++) {
+        if (nums[i] != nums[i - 1]) nums[k++] = nums[i];
+    }
+    return k;
+}
+```
+</Solution>
+
+## Sliding Window
+
+<Solution n={11} name="Longest Substring Without Repeating Characters" slug="longest-substring-without-repeating-characters" difficulty="Medium" time="O(n)" space="O(min(n, alphabet))" list="NC 150" idea="Map char → last index; jump l past it on collision.">
+
+```java
+int lengthOfLongestSubstring(String s) {
+    int[] last = new int[128];
+    Arrays.fill(last, -1);
+    int l = 0, best = 0;
+    for (int r = 0; r < s.length(); r++) {
+        char c = s.charAt(r);
+        if (last[c] >= l) l = last[c] + 1;
+        last[c] = r;
+        best = Math.max(best, r - l + 1);
+    }
+    return best;
+}
+```
+</Solution>
+
+<Solution n={12} name="Longest Repeating Character Replacement" slug="longest-repeating-character-replacement" difficulty="Medium" time="O(n)" space="O(1)" list="NC 150" idea="Window length − max freq ≤ k. Track max freq lazily.">
+
+```java
+int characterReplacement(String s, int k) {
+    int[] cnt = new int[26];
+    int l = 0, max = 0, best = 0;
+    for (int r = 0; r < s.length(); r++) {
+        max = Math.max(max, ++cnt[s.charAt(r) - 'A']);
+        while (r - l + 1 - max > k) cnt[s.charAt(l++) - 'A']--;
+        best = Math.max(best, r - l + 1);
+    }
+    return best;
+}
+```
+</Solution>
+
+<Solution n={13} name="Permutation in String" slug="permutation-in-string" difficulty="Medium" time="O(n)" space="O(1)" list="NC 150" idea="Fixed window of size |s1|; compare 26-int count vectors.">
+
+```java
+boolean checkInclusion(String s1, String s2) {
+    if (s1.length() > s2.length()) return false;
+    int[] need = new int[26], have = new int[26];
+    for (int i = 0; i < s1.length(); i++) {
+        need[s1.charAt(i) - 'a']++;
+        have[s2.charAt(i) - 'a']++;
+    }
+    if (Arrays.equals(need, have)) return true;
+    for (int r = s1.length(); r < s2.length(); r++) {
+        have[s2.charAt(r) - 'a']++;
+        have[s2.charAt(r - s1.length()) - 'a']--;
+        if (Arrays.equals(need, have)) return true;
+    }
+    return false;
+}
+```
+</Solution>
+
+<Solution n={14} name="Minimum Window Substring" slug="minimum-window-substring" difficulty="Hard" time="O(n + m)" space="O(1)" list="NC 150" idea="Expand right until window covers t; shrink left while still valid.">
+
+```java
+String minWindow(String s, String t) {
+    int[] need = new int[128];
+    for (char c : t.toCharArray()) need[c]++;
+    int required = t.length(), l = 0, bestL = 0, bestLen = Integer.MAX_VALUE;
+    for (int r = 0; r < s.length(); r++) {
+        if (need[s.charAt(r)]-- > 0) required--;
+        while (required == 0) {
+            if (r - l + 1 < bestLen) { bestLen = r - l + 1; bestL = l; }
+            if (++need[s.charAt(l++)] > 0) required++;
+        }
+    }
+    return bestLen == Integer.MAX_VALUE ? "" : s.substring(bestL, bestL + bestLen);
+}
+```
+</Solution>
+
+<Solution n={15} name="Sliding Window Maximum" slug="sliding-window-maximum" difficulty="Hard" time="O(n)" space="O(k)" list="NC 150" idea="Monotonic decreasing deque of indices.">
+
+```java
+int[] maxSlidingWindow(int[] nums, int k) {
+    int n = nums.length;
+    int[] ans = new int[n - k + 1];
+    Deque<Integer> dq = new ArrayDeque<>();
+    for (int i = 0; i < n; i++) {
+        while (!dq.isEmpty() && dq.peekFirst() <= i - k) dq.pollFirst();
+        while (!dq.isEmpty() && nums[dq.peekLast()] < nums[i]) dq.pollLast();
+        dq.offerLast(i);
+        if (i >= k - 1) ans[i - k + 1] = nums[dq.peekFirst()];
+    }
+    return ans;
+}
+```
+</Solution>
+
+## Prefix Sums
+
+<Solution n={16} name="Running Sum of 1d Array" slug="running-sum-of-1d-array" difficulty="Easy" time="O(n)" space="O(1)" idea="In-place prefix sum.">
+
+```java
+int[] runningSum(int[] nums) {
+    for (int i = 1; i < nums.length; i++) nums[i] += nums[i - 1];
+    return nums;
+}
+```
+</Solution>
+
+<Solution n={17} name="Subarray Sum Equals K" slug="subarray-sum-equals-k" difficulty="Medium" time="O(n)" space="O(n)" idea="HashMap of prefix-sum frequencies; ask for pre − k.">
+
+```java
+int subarraySum(int[] nums, int k) {
+    Map<Integer, Integer> count = new HashMap<>();
+    count.put(0, 1);
+    int pre = 0, ans = 0;
+    for (int x : nums) {
+        pre += x;
+        ans += count.getOrDefault(pre - k, 0);
+        count.merge(pre, 1, Integer::sum);
+    }
+    return ans;
+}
+```
+</Solution>
+
+<Solution n={18} name="Range Sum Query - Immutable" slug="range-sum-query-immutable" difficulty="Easy" time="O(1) per query" space="O(n)" idea="Precompute prefix sums.">
+
+```java
+class NumArray {
+    int[] pre;
+    NumArray(int[] nums) {
+        pre = new int[nums.length + 1];
+        for (int i = 0; i < nums.length; i++) pre[i + 1] = pre[i] + nums[i];
+    }
+    int sumRange(int l, int r) { return pre[r + 1] - pre[l]; }
+}
+```
+</Solution>
+
+<Solution n={19} name="Range Sum Query 2D - Immutable" slug="range-sum-query-2d-immutable" difficulty="Medium" time="O(1) per query" space="O(n · m)" idea="2D prefix sum with inclusion-exclusion.">
+
+```java
+class NumMatrix {
+    int[][] pre;
+    NumMatrix(int[][] mat) {
+        int n = mat.length, m = mat[0].length;
+        pre = new int[n + 1][m + 1];
+        for (int i = 0; i < n; i++)
+            for (int j = 0; j < m; j++)
+                pre[i + 1][j + 1] = mat[i][j] + pre[i][j + 1] + pre[i + 1][j] - pre[i][j];
+    }
+    int sumRegion(int r1, int c1, int r2, int c2) {
+        return pre[r2 + 1][c2 + 1] - pre[r1][c2 + 1] - pre[r2 + 1][c1] + pre[r1][c1];
+    }
+}
+```
+</Solution>
+
+<Solution n={20} name="Continuous Subarray Sum" slug="continuous-subarray-sum" difficulty="Medium" time="O(n)" space="O(min(n, k))" idea="Two prefix sums with the same (sum mod k) differ by a multiple of k.">
+
+```java
+boolean checkSubarraySum(int[] nums, int k) {
+    Map<Integer, Integer> first = new HashMap<>();
+    first.put(0, -1);
+    int sum = 0;
+    for (int i = 0; i < nums.length; i++) {
+        sum = (sum + nums[i]) % k;
+        if (first.containsKey(sum)) {
+            if (i - first.get(sum) >= 2) return true;
+        } else first.put(sum, i);
+    }
+    return false;
+}
+```
+</Solution>

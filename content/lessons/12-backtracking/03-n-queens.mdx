@@ -1,0 +1,184 @@
+---
+title: N-Queens
+description: Constraint propagation on a board.
+chapter: 12-backtracking
+slug: n-queens
+---
+
+# N-Queens
+
+<LessonObjective>
+By the end of this lesson you will count **N-Queens** placements: put `n` queens on an `n × n` board so none attack each other. One idea — backtracking row by row: **explore** a column, **undo**, **explore** the next, pruning bad branches early.
+</LessonObjective>
+
+<BeginnerIntuition>
+A queen attacks along her **row, column, and both diagonals**.
+
+For `n = 4`, one solution:
+
+```
+. Q . .
+. . . Q
+Q . . .
+. . Q .
+```
+
+Brute force: try placing a queen in every cell — C(n², n) possibilities, most invalid immediately.
+
+Smarter brute force: **one queen per row** (otherwise two share a row). For each row, try each column — still backtracking, but the search space shrinks from exponential-in-cells to roughly n^n with heavy pruning.
+</BeginnerIntuition>
+
+---
+
+## Step 1 — Brute force (one queen per row)
+
+For row `r`, try column `c = 0 .. n-1`. Before placing, check if any existing queen attacks `(r, c)`.
+
+For `n = 4`, row 0 tries columns 0–3. Many branches die quickly when diagonals clash.
+
+<IterationTrace
+  steps={[
+    { label: "Row 0, col 0", lines: ["Place Q at (0,0)"] },
+    { label: "Row 1", lines: ["col 0 → same column ✗", "col 1 → diagonal ✗", "col 2 → OK"] },
+    { label: "Row 2", lines: ["All cols attacked → backtrack"] },
+    { label: "Row 1, col 3", lines: ["Try (1,3) instead → continue search"] },
+    { label: "Found solution", lines: ["(0,1), (1,3), (2,0), (3,2) — 2 solutions total for n=4"] },
+  ]}
+/>
+
+---
+
+<MentalModel>
+**Explore, undo, explore:** place queens **one row at a time**:
+
+1. **Explore** — try column `c` in the current row.
+2. If safe, mark column and diagonals as blocked, recurse to next row.
+3. **Undo** — unmark everything, try the next column.
+
+Pruning = skip branches where a queen would be attacked. That is what makes n=8 feasible.
+</MentalModel>
+
+---
+
+## Step 2 — Track constraints with boolean arrays
+
+For cell `(row, col)`:
+
+- **Column:** `cols[col]`
+- **Anti-diagonal `/`:** constant `row + col` → index `row + col`
+- **Main diagonal `\`:** constant `row - col` → shift by `n - 1` to index `row - col + n - 1`
+
+<VisualExplanation>
+Board 4×4, queen at (1, 2):
+
+- Column 2 blocked
+- Diagonal `/` with sum 3 blocked
+- Diagonal `\` with diff -1 → index 2 blocked
+
+Next row only tries columns that miss all three sets.
+</VisualExplanation>
+
+<Visualizer initial={`class Main {
+    static int count = 0;
+
+    public static void solve(int n, int row, boolean[] cols, boolean[] diag1, boolean[] diag2) {
+        if (row == n) { count++; return; }
+        for (int c = 0; c < n; c++) {
+            int d1 = row + c, d2 = row - c + n - 1;
+            if (cols[c] || diag1[d1] || diag2[d2]) continue;
+            cols[c] = diag1[d1] = diag2[d2] = true;
+            solve(n, row + 1, cols, diag1, diag2);
+            cols[c] = diag1[d1] = diag2[d2] = false;
+        }
+    }
+
+    public static void main(String[] args) {
+        int n = 4;
+        solve(n, 0, new boolean[n], new boolean[2 * n - 1], new boolean[2 * n - 1]);
+        System.out.println(count);  // 2
+    }
+}`} />
+
+<StepWalkthrough>
+1. **Base case:** `row == n` → all rows filled → count a solution.
+2. **Loop columns** in current row.
+3. **Prune** if column or either diagonal is taken.
+4. **Choose:** mark constraints, recurse to `row + 1`.
+5. **Undo:** unmark before trying next column.
+</StepWalkthrough>
+
+<MemoryVisualization>
+{`n = 4, solving row 2, cols[] tracks occupied columns
+
+cols = [F, T, F, F]   ← queen in col 1 on some row
+diag1[row+col] blocks / diagonals
+diag2[row-col+n-1] blocks \ diagonals
+
+Try c=0: if any flag set → skip
+Try c=2: if all clear → place, recurse row 3, then undo`}
+</MemoryVisualization>
+
+---
+
+## Returning actual boards
+
+Store `cols[row] = chosen column`, then at a leaf build strings:
+
+```java
+if (row == n) { result.add(buildBoard(cols)); return; }
+```
+
+<Note title="Sudoku uses the same pattern">
+Pick an empty cell, try digits 1–9, check row/column/box constraints, recurse, undo. Picking the **most constrained** cell first (fewest options) prunes even harder.
+</Note>
+
+<CommonMistakes>
+- **Forgetting to undo constraint flags** — leaves phantom blocks on backtrack.
+- **Wrong diagonal index for `\`** — use `row - col + n - 1`, not raw `row - col`.
+- **Two queens in same row** — fix by placing exactly one queen per row in the loop structure.
+- **Storing mutable board references** — clone when saving a solution.
+</CommonMistakes>
+
+<MiniChallenge>
+For `n = 3`, try placing row by row by hand. Can you place 3 non-attacking queens? (Answer: **no** — count is 0. Good sanity check for pruning.)
+</MiniChallenge>
+
+<LessonRecap>
+- **N-Queens:** one queen per row, try each column.
+- **Backtracking:** explore placement → recurse → undo.
+- **Prune** with column + two diagonal boolean arrays.
+- Brute force on all cells is worse; row-by-row + pruning is the standard template.
+</LessonRecap>
+
+<Complexity
+  rows={[
+    { operation: "N-Queens (naive all cells)", time: "O(n² choose n)", space: "O(n)" },
+    { operation: "N-Queens (row backtrack + prune)", time: "O(n!)", space: "O(n)" },
+    { operation: "N-Queens (return boards)", time: "O(n! · n)", space: "O(n!)" },
+    { operation: "Sudoku solver", time: "O(9^k)", space: "O(1)", notes: "k = blanks" },
+    { operation: "Word search on grid", time: "O(n · m · 4^L)", space: "O(L)" },
+  ]}
+/>
+
+<Quiz
+  question="Why do we place exactly one queen per row?"
+  options={[
+    "Queens must stay on the bottom row",
+    "Two queens in the same row always attack each other",
+    "It makes the board smaller",
+    "Java recursion requires it"
+  ]}
+  answer={1}
+  hint="Row conflicts are immediate — so we never need two queens sharing a row."
+/>
+
+<Practice
+  problems={[
+    { n: 1, name: "N-Queens", slug: "n-queens", difficulty: "Hard", list: "NC 150" },
+    { n: 2, name: "N-Queens II", slug: "n-queens-ii", difficulty: "Hard" },
+    { n: 3, name: "Sudoku Solver", slug: "sudoku-solver", difficulty: "Hard" },
+    { n: 4, name: "Valid Sudoku", slug: "valid-sudoku", difficulty: "Medium", list: "NC 150" },
+    { n: 5, name: "Word Search", slug: "word-search", difficulty: "Medium", list: "NC 150" },
+    { n: 6, name: "Word Search II", slug: "word-search-ii", difficulty: "Hard", list: "NC 150" },
+  ]}
+/>

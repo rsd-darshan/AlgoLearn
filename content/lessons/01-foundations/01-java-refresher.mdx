@@ -1,0 +1,333 @@
+---
+title: Java Refresher
+description: Types, classes, arrays, and the Collections API you need for DSA.
+chapter: 01-foundations
+slug: java-refresher
+---
+
+# Java Refresher — Your First Tools for DSA
+
+<LessonObjective>
+
+By the end of this lesson you will be able to:
+
+- Picture how a program stores information (variables and arrays)
+- Read and write array slots by index
+- Run a loop and understand each step the computer takes
+- Choose between an array, `ArrayList`, and `HashMap` for a simple problem
+- Avoid the most common beginner bugs (`==` on strings, shared references)
+
+</LessonObjective>
+
+<BeginnerIntuition>
+
+You are about to learn **Data Structures and Algorithms** — ways to organize information and solve problems step by step.
+
+Before trees, graphs, or clever tricks, you need a few **everyday tools** in Java:
+
+| Real-world picture | Java tool |
+|--------------------|-----------|
+| A labeled box holding one number | a **variable** |
+| A row of numbered lockers | an **array** |
+| A closet that grows when you add clothes | **ArrayList** |
+| Drawers labeled by name, holding one item each | **HashMap** |
+
+This lesson does **not** assume you already know programming. We build from: *“information lives in boxes”* → *“many boxes in a row”* → *“visit every box with a loop.”*
+
+</BeginnerIntuition>
+
+## The problem we are solving
+
+Interview-style problems give you **lists of numbers**, **words**, or **pairs** (name → score). You must store them, look them up, and scan them efficiently.
+
+Without structure, you would need separate variables for every item (`score1`, `score2`, …). That breaks the moment the list has 1,000 items. Arrays and collections fix that.
+
+---
+
+<VisualExplanation>
+
+**Variable = one labeled box**
+
+```
+name:  maxScore
+value: 42
+```
+
+**Array = one row of lockers (same type, numbered from 0)**
+
+```
+Index:   [0]  [1]  [2]  [3]
+Value:    5    3    8    1
+```
+
+Locker **0** is the first slot — not locker 1. If there are 4 lockers, valid indices are 0, 1, 2, 3.
+
+</VisualExplanation>
+
+<MentalModel>
+
+Three ideas to keep forever:
+
+1. **Variable** — one name, one value right now.
+2. **Array** — one name, many numbered slots; size is fixed after creation.
+3. **Reference** — for arrays and objects, the variable points at a shared object. Copying the variable copies the **pointer**, not the whole row.
+
+Syntax is just spelling for these pictures.
+
+</MentalModel>
+
+## Basic syntax — variables and arrays
+
+**One number in a box:**
+
+```java
+int maxScore = 0;
+```
+
+- `int` — this box holds a whole number
+- `maxScore` — the label on the box
+- `= 0` — put 0 inside to start
+
+**A row of lockers:**
+
+```java
+int[] scores = {5, 3, 8, 1};
+```
+
+- `int[]` — a row of integer lockers
+- `scores[0]` — first locker → 5
+- `scores.length` — how many lockers (4). **No parentheses** — unlike `String` length.
+
+**Change one locker:**
+
+```java
+scores[2] = 99;   // third locker now holds 99
+```
+
+<StepWalkthrough>
+
+**Goal:** Find the **largest** number in `int[] a = {5, 3, 8, 1, 9}`.
+
+We use one extra box `max` to remember the best value seen so far.
+
+```java
+int[] a = {5, 3, 8, 1, 9};
+int max = a[0];          // trust locker 0 until proven wrong
+for (int x : a) {         // visit each value in order
+    if (x > max) {        // did we beat our record?
+        max = x;          // yes — update the record
+    }
+}
+System.out.println(max);  // 9
+```
+
+**Why `for (int x : a)`?**  
+It means: “for each value stored in `a`, call it `x` for one trip through the loop.” We do not need the index number here — only the values.
+
+<IterationTrace
+  steps={[
+    {
+      label: "Start",
+      lines: [
+        "a = {5, 3, 8, 1, 9}",
+        "max = a[0] = 5",
+      ],
+    },
+    {
+      label: "x = 5",
+      lines: [
+        "Is 5 > 5? No.",
+        "max stays 5",
+      ],
+    },
+    {
+      label: "x = 3",
+      lines: [
+        "Is 3 > 5? No.",
+        "max stays 5",
+      ],
+    },
+    {
+      label: "x = 8",
+      lines: [
+        "Is 8 > 5? Yes.",
+        "max becomes 8",
+      ],
+    },
+    {
+      label: "x = 1",
+      lines: [
+        "Is 1 > 8? No.",
+        "max stays 8",
+      ],
+    },
+    {
+      label: "x = 9",
+      lines: [
+        "Is 9 > 8? Yes.",
+        "max becomes 9",
+      ],
+    },
+    {
+      label: "After loop",
+      lines: [
+        "Print max → 9",
+      ],
+    },
+  ]}
+/>
+
+</StepWalkthrough>
+
+<Visualizer initial={`class Main {
+    public static void main(String[] args) {
+        int[] a = new int[5];
+        for (int i = 0; i < a.length; i++) {
+            a[i] = i * i;
+        }
+        int[] b = {10, 20, 30};
+        int[][] grid = new int[2][3];
+        grid[1][2] = 7;
+        System.out.println(a.length + " " + b.length + " " + grid[1][2]);
+    }
+}`} />
+
+Open the visualizer and step line by line: watch index `i` move and each locker get a value.
+
+<MemoryVisualization>
+{`Two variables pointing at the SAME array (common bug):
+
+  scores ──────►  [5, 3, 8, 1]
+  backup ──────►  (same row)
+
+  backup[0] = 99  also changes scores[0]
+
+Real copy:
+
+  realCopy = Arrays.copyOf(scores, scores.length)
+  → new row in memory`}
+</MemoryVisualization>
+
+---
+
+## Strings (text)
+
+Text is stored in a `String`. Strings **do not change** after creation — each change builds new text.
+
+```java
+StringBuilder sb = new StringBuilder();
+for (int i = 0; i < 5; i++) {
+    sb.append(i);    // cheap append
+}
+String result = sb.toString();
+```
+
+**Compare text with `.equals`, not `==`:**
+
+```java
+String a = "hi";
+String b = new String("hi");
+a.equals(b);   // true — same letters
+a == b;        // false — different objects in memory
+```
+
+---
+
+## Collections for DSA (when arrays are not enough)
+
+### ArrayList — growing list
+
+Use when the count of items changes (unknown size).
+
+```java
+ArrayList<Integer> list = new ArrayList<>();
+list.add(10);
+list.add(20);
+list.get(0);   // 10
+```
+
+### HashMap — labeled drawers (key → value)
+
+Use when you look up by a **key**: “have I seen this number?”, “score for this name”.
+
+```java
+HashMap<String, Integer> scores = new HashMap<>();
+scores.put("alice", 95);
+scores.get("alice");   // 95
+```
+
+### HashSet — guest list with no duplicates
+
+```java
+HashSet<Integer> seen = new HashSet<>();
+seen.add(3);
+seen.contains(3);   // true
+```
+
+<Complexity
+  title="Java collections cheat sheet"
+  rows={[
+    { operation: "ArrayList.get / set", time: "O(1)", space: "O(n)" },
+    { operation: "ArrayList.add (end)", time: "O(1)", space: "O(n)", notes: "Amortized" },
+    { operation: "HashMap.get / put", time: "O(1)", space: "O(n)", notes: "Average case" },
+    { operation: "HashSet.contains", time: "O(1)", space: "O(n)" },
+    { operation: "ArrayDeque push / pop", time: "O(1)", space: "O(n)" },
+  ]}
+/>
+
+<CommonMistakes>
+
+- **Starting at index 1** — arrays start at **0**.
+- **`==` on Strings** — use `.equals()`.
+- **`int[] copy = original`** — shares data; use `Arrays.copyOf` for a real copy.
+- **Forgetting `null` in object arrays** — `String[] a = new String[3]` is three empty slots (`null`), not three `""`.
+
+</CommonMistakes>
+
+## Practice examples
+
+1. **Brute:** Find sum of array with five separate variables — fails when size grows.  
+   **Better:** One array + one loop.
+2. **Brute:** Check duplicate by comparing every pair — O(n²).  
+   **Better:** `HashSet` while scanning — O(n).
+
+<MiniChallenge>
+
+Write on paper: for `int[] a = {4, 4, 2}`, trace the max loop above. What prints?
+
+<RevealAnswer title="Answer">
+max ends at 4 (first 4 stays; 4 is not greater; 2 is not greater).
+</RevealAnswer>
+</MiniChallenge>
+
+<LessonRecap>
+
+- Programs store data in **variables** (one box) and **arrays** (numbered row).
+- **Index 0** is the first slot; `length` tells how many slots exist.
+- **Loops** visit each slot; trace `max` and `x` by hand until it feels natural.
+- **ArrayList / HashMap / HashSet** are your next tools when size or lookup-by-key matters.
+- **`.equals`** for text; **`Arrays.copyOf`** for a real array copy.
+
+</LessonRecap>
+
+<Quiz
+  question="You write int[] b = a; and then b[0] = 100. What is a[0]?"
+  options={[
+    "Still the old value — b is independent",
+    "100 — a and b share the same array",
+    "Compile error",
+    "0 always"
+  ]}
+  answer={1}
+  hint="Only the reference was copied, not a new row of lockers."
+/>
+
+<Practice
+  title="Warm-up problems (NeetCode Arrays & Hashing)"
+  problems={[
+    { n: 1, name: "Contains Duplicate", slug: "contains-duplicate", difficulty: "Easy", list: "NC 150" },
+    { n: 2, name: "Valid Anagram", slug: "valid-anagram", difficulty: "Easy", list: "NC 150" },
+    { n: 3, name: "Two Sum", slug: "two-sum", difficulty: "Easy", list: "Blind 75" },
+    { n: 4, name: "Group Anagrams", slug: "group-anagrams", difficulty: "Medium", list: "NC 150" },
+  ]}
+/>

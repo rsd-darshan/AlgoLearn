@@ -1,0 +1,316 @@
+---
+title: Two Pointers
+description: Opposite ends and fast/slow pointer techniques.
+chapter: 02-arrays-strings
+slug: two-pointers
+---
+
+# Two Pointers
+
+<LessonObjective>
+
+By the end of this lesson you will be able to:
+
+- Picture two pointers as **two fingers** resting on different spots in a row
+- Solve “find two numbers that add to a target” on a **sorted** array without checking every pair
+- Know when to move the **left** finger right and when to move the **right** finger left
+- Compare a slow brute-force approach with the faster two-pointer walk
+
+</LessonObjective>
+
+<BeginnerIntuition>
+
+Lay out numbered cards in a row on a table. Put **one finger on the leftmost card** and **one finger on the rightmost card**. Those finger positions are your two **pointers** — usually called `left` and `right`.
+
+Instead of picking up every possible pair of cards (which takes a long time on a long row), you **look at the two cards under your fingers**, decide something about them, and then **move only one finger** one step.
+
+Why does this exist? Many array problems ask about **pairs** or **ranges** at opposite ends: two numbers that sum to a target, checking if a word reads the same forwards and backwards, finding how much water fits between walls. Two pointers let you walk the row **once** instead of using nested loops.
+
+</BeginnerIntuition>
+
+## The problem we are solving
+
+**Problem:** You have a **sorted** list of numbers (smallest on the left, biggest on the right). Find **two different positions** whose values add up to a **target** number.
+
+Example: `nums = {1, 2, 4, 6, 10}`, target = **8**  
+Answer: indices **1** and **3** because `2 + 6 = 8`.
+
+<VisualExplanation>
+
+Sorted row with two fingers:
+
+```
+Index:    0   1   2   3   4
+nums:     1   2   4   6  10
+          ▲               ▲
+        left            right
+        sum = 1 + 10 = 11  →  too big  →  move right finger left
+```
+
+Next step:
+
+```
+          ▲           ▲
+        left        right
+        sum = 1 + 6 = 7  →  too small  →  move left finger right
+```
+
+Next:
+
+```
+              ▲       ▲
+            left    right
+            sum = 2 + 6 = 8  →  found!
+```
+
+Each move throws away pairs that **cannot** work anymore — because the row is sorted, we know whether we need a bigger or smaller sum.
+
+</VisualExplanation>
+
+<MentalModel>
+
+**Two pointers (opposite ends) = two fingers, one row, clear move rules**
+
+| Situation | What it means | Which finger moves |
+|-----------|----------------|--------------------|
+| Sum **too small** | Need a bigger number | Move **left** right (toward bigger values) |
+| Sum **too big** | Need a smaller number | Move **right** left (toward smaller values) |
+| Sum **equals target** | Done | Stop (or record answer) |
+
+The loop keeps going while `left < right` — the fingers have not crossed each other.
+
+**Important:** This trick needs **sorted order** (or some other rule that tells you which finger to move). On an unsorted array, moving a finger might skip the only correct pair.
+
+</MentalModel>
+
+## Basic syntax (small code snippets first)
+
+**Set up the two fingers:**
+
+```java
+int left = 0;                    // first index
+int right = nums.length - 1;     // last index
+```
+
+**The core loop:**
+
+```java
+while (left < right) {
+    int sum = nums[left] + nums[right];
+    if (sum == target) {
+        // found the pair
+        break;
+    } else if (sum < target) {
+        left++;      // need a bigger sum
+    } else {
+        right--;     // need a smaller sum
+    }
+}
+```
+
+**What each variable stores:**
+
+- **`left`** — index under the left finger
+- **`right`** — index under the right finger
+- **`sum`** — the value of `nums[left] + nums[right]` for this step
+
+<StepWalkthrough>
+
+Full example: `nums = {1, 2, 4, 6, 10}`, `target = 8`.
+
+```java
+int[] nums = {1, 2, 4, 6, 10};
+int target = 8;
+int left = 0;
+int right = nums.length - 1;
+
+while (left < right) {
+    int sum = nums[left] + nums[right];
+    if (sum == target) {
+        System.out.println(left + " " + right);
+        break;
+    } else if (sum < target) {
+        left++;
+    } else {
+        right--;
+    }
+}
+```
+
+<IterationTrace
+  steps={[
+    {
+      label: "Setup",
+      lines: [
+        "left = 0, right = 4",
+        "nums[left] = 1, nums[right] = 10",
+      ],
+    },
+    {
+      label: "Step 1",
+      lines: [
+        "sum = 1 + 10 = 11",
+        "11 > 8 (too big) → right becomes 3",
+      ],
+    },
+    {
+      label: "Step 2",
+      lines: [
+        "left = 0, right = 3",
+        "sum = 1 + 6 = 7",
+        "7 < 8 (too small) → left becomes 1",
+      ],
+    },
+    {
+      label: "Step 3",
+      lines: [
+        "left = 1, right = 3",
+        "sum = 2 + 6 = 8",
+        "8 == 8 → print \"1 3\" and break",
+      ],
+    },
+  ]}
+/>
+
+</StepWalkthrough>
+
+<MemoryVisualization>
+
+During step 2 (`left = 0`, `right = 3`):
+
+```
+Index:   0   1   2   3   4
+nums:    1   2   4   6  10
+         ▲               ▲
+       left=0         right=3
+
+sum = nums[0] + nums[3] = 1 + 6 = 7
+target = 8  →  7 is too small  →  left will move to 1
+```
+
+After the answer is found:
+
+```
+left = 1, right = 3
+nums[1] + nums[3] = 2 + 6 = 8 ✓
+```
+
+</MemoryVisualization>
+
+<Visualizer initial={`class Main {
+    public static void main(String[] args) {
+        int[] nums = {1, 2, 4, 6, 10};
+        int target = 8;
+        int left = 0;
+        int right = nums.length - 1;
+        while (left < right) {
+            int sum = nums[left] + nums[right];
+            if (sum == target) {
+                System.out.println(left + " " + right);
+                break;
+            } else if (sum < target) {
+                left++;
+            } else {
+                right--;
+            }
+        }
+    }
+}`} />
+
+Step through in the visualizer. Confirm that `left` and `right` only move forward toward each other — neither finger ever jumps backward.
+
+<CommonMistakes>
+
+- **Using two pointers on an unsorted array for two-sum** — moving `left` or `right` can skip the real answer. Sort first, or use a HashMap instead.
+- **Moving the wrong finger** — if the sum is too small, move **left** (toward bigger numbers). If too big, move **right**.
+- **Allowing `left == right`** — the loop condition `left < right` ensures you pick two **different** positions.
+- **Forgetting why sorting helps** — sorted order is what tells you which direction fixes a sum that is too small or too large.
+
+</CommonMistakes>
+
+## Practice examples (brute force FIRST then optimize)
+
+**Problem:** Two numbers in the array add up to `target`. Return their indices.
+
+### Brute force first (try every pair)
+
+```java
+for (int i = 0; i < nums.length; i++) {
+    for (int j = i + 1; j < nums.length; j++) {
+        if (nums[i] + nums[j] == target) {
+            // found pair at i and j
+        }
+    }
+}
+```
+
+- **`i`** picks the first card in the pair
+- **`j`** picks the second card, always to the right of `i`
+- Every pair is checked → **O(n²)** time (slow for large arrays)
+
+This always works, even when the array is **not** sorted. It is the right starting point when you are learning.
+
+### Optimized: two pointers (sorted array only)
+
+After sorting (or if the input is already sorted), the finger-walk above runs in **O(n)** time and uses **O(1)** extra space (only `left`, `right`, and `sum`).
+
+<Note title="What if the array is not sorted?">
+Sort first (**O(n log n)**) then two-pointer, or use a **HashMap** to remember seen values in one pass (**O(n)** time, **O(n)** space). Pick the tool that matches the problem constraints.
+</Note>
+
+**Other places opposite-end pointers appear:**
+
+- **Valid palindrome** — compare characters under left and right fingers, skip spaces/symbols
+- **Container with most water** — move the finger at the **shorter** wall inward
+- **Remove duplicates from sorted array** — one finger writes, one finger reads (same direction — preview for later)
+
+<Complexity
+  rows={[
+    { operation: "Two sum (brute force, every pair)", time: "O(n²)", space: "O(1)" },
+    { operation: "Two sum (sorted, two pointers)", time: "O(n)", space: "O(1)" },
+    { operation: "Two sum (unsorted + HashMap)", time: "O(n)", space: "O(n)" },
+  ]}
+/>
+
+<Quiz
+  question="Why does the opposite-ends two-sum trick need a sorted array?"
+  options={[
+    "Because Java requires sorted input for while loops",
+    "So we know whether to move left or right based on sum vs target",
+    "To guarantee O(1) space only",
+    "Because HashMap cannot read sorted arrays",
+  ]}
+  answer={1}
+  hint="When the sum is too small, bigger numbers live to the right of left. When too big, smaller numbers live to the left of right."
+/>
+
+<MiniChallenge>
+
+Sorted array: `{2, 3, 5, 8, 12}`, target = **10**.
+
+On paper, place two fingers at the ends and write the sum at each step. How many moves until you find the pair?
+
+Answer: `2 + 8 = 10` at indices **0** and **3**. You should reach it in **3** finger moves (same trace style as the lesson example).
+
+</MiniChallenge>
+
+<LessonRecap>
+
+- **Two pointers** means two index variables moving through a row with clear rules.
+- **Opposite ends:** `left` starts at 0, `right` starts at `length - 1`.
+- On a **sorted** array: sum too small → `left++`; sum too big → `right--`; sum matches → done.
+- **Brute force** checks every pair (**O(n²)**) but works anywhere; **two pointers** is **O(n)** when sorted order guides each move.
+- Always ask: *“Does moving this finger ever throw away the only correct answer?”* If yes, you need a different approach.
+
+</LessonRecap>
+
+<Practice
+  problems={[
+    { n: 1, name: "Valid Palindrome", slug: "valid-palindrome", difficulty: "Easy", list: "NC 150" },
+    { n: 2, name: "Two Sum II - Input Array Is Sorted", slug: "two-sum-ii-input-array-is-sorted", difficulty: "Medium", list: "NC 150" },
+    { n: 3, name: "3Sum", slug: "3sum", difficulty: "Medium", list: "NC 150" },
+    { n: 4, name: "Container With Most Water", slug: "container-with-most-water", difficulty: "Medium", list: "NC 150" },
+    { n: 5, name: "Trapping Rain Water", slug: "trapping-rain-water", difficulty: "Hard", list: "NC 150" },
+    { n: 6, name: "Remove Duplicates from Sorted Array", slug: "remove-duplicates-from-sorted-array", difficulty: "Easy" },
+  ]}
+/>

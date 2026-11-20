@@ -1,0 +1,211 @@
+---
+title: LIS & LCS
+description: Longest increasing subsequence and LCS.
+chapter: 10-dynamic-programming
+slug: lis-lcs
+---
+
+# LIS & LCS
+
+<LessonObjective>
+By the end of this lesson you will solve **Longest Increasing Subsequence (LIS)** and **Longest Common Subsequence (LCS)** by remembering best answers for **prefixes of sequences**. One idea: extend a subsequence only when the new element fits the rule.
+</LessonObjective>
+
+<BeginnerIntuition>
+A **subsequence** keeps order but skips elements. For `[10, 9, 2, 5, 3, 7]`:
+
+- `[2, 5, 7]` is increasing ✓
+- `[2, 3, 7]` is increasing ✓ (length 3)
+- `[10, 9]` is not increasing ✗
+
+**LIS** asks: what is the **longest** strictly increasing subsequence?
+
+Brute force: generate every subsequence and check if it increases. For length `n`, there are 2^n subsequences. DP remembers, for each position, the best length ending **right there**.
+</BeginnerIntuition>
+
+---
+
+## Part A — Longest Increasing Subsequence
+
+### Step 1 — Brute force mindset
+
+For each subsequence, verify it is strictly increasing and track the max length. That is O(2^n).
+
+The DP insight: you only need to know, for each index `i`, **the longest increasing subsequence that ends at `i`**.
+
+### Step 2 — State and transition
+
+**`dp[i]`** = length of LIS **ending at index `i`**.
+
+Every `dp[i]` starts at 1 (the element alone). Look at all earlier `j < i`:
+
+- If `nums[j] < nums[i]`, you can extend the subsequence ending at `j`.
+- `dp[i] = max(dp[i], dp[j] + 1)`
+
+<MentalModel>
+**Remembering sub-answers:** for each position, ask: *"What is the best chain I can build that ends here?"*
+
+You do not rebuild chains from scratch — you look at **already-solved** shorter chains ending before `i`.
+</MentalModel>
+
+<VisualExplanation>
+Array: `[10, 9, 2, 5, 3, 7]`
+
+| i | nums[i] | dp[i] | Best chain ending here |
+|---|---------|-------|------------------------|
+| 0 | 10 | 1 | [10] |
+| 1 | 9 | 1 | [9] |
+| 2 | 2 | 1 | [2] |
+| 3 | 5 | 2 | [2,5] |
+| 4 | 3 | 2 | [2,3] |
+| 5 | 7 | 3 | [2,3,7] or [2,5,7] |
+
+Answer: **max(dp) = 3**
+</VisualExplanation>
+
+<IterationTrace
+  steps={[
+    { label: "i = 3 (value 5)", lines: ["j=2: nums[2]=2 < 5 → dp[3] = max(1, dp[2]+1) = 2"] },
+    { label: "i = 4 (value 3)", lines: ["j=2: 2 < 3 → dp[4] = 2", "j=3: 5 < 3? no"] },
+    { label: "i = 5 (value 7)", lines: ["j=2: 2<7 → 2", "j=3: 5<7 → dp[3]+1=3", "j=4: 3<7 → dp[4]+1=3", "dp[5] = 3"] },
+  ]}
+/>
+
+```java
+int lis(int[] nums) {
+    int n = nums.length;
+    int[] dp = new int[n];
+    Arrays.fill(dp, 1);
+    int best = 1;
+    for (int i = 1; i < n; i++) {
+        for (int j = 0; j < i; j++) {
+            if (nums[j] < nums[i]) dp[i] = Math.max(dp[i], dp[j] + 1);
+        }
+        best = Math.max(best, dp[i]);
+    }
+    return best;
+}
+```
+
+<Visualizer initial={`import java.util.*;
+
+class Main {
+    public static int lis(int[] nums) {
+        int n = nums.length;
+        int[] dp = new int[n];
+        Arrays.fill(dp, 1);
+        int best = 1;
+        for (int i = 1; i < n; i++) {
+            for (int j = 0; j < i; j++) {
+                if (nums[j] < nums[i]) dp[i] = Math.max(dp[i], dp[j] + 1);
+            }
+            best = Math.max(best, dp[i]);
+        }
+        return best;
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {10, 9, 2, 5, 3, 7, 101, 18};
+        System.out.println(lis(nums));  // 4  (e.g. 2,3,7,101)
+    }
+}`} />
+
+---
+
+## Part B — Longest Common Subsequence
+
+Now two strings: `a = "abcde"`, `b = "ace"`. A common subsequence uses characters from **both** in order. LCS length is **3** (`"ace"`).
+
+### Brute force idea
+
+Every subsequence of `a` — check if it appears in `b`. Exponential.
+
+### 2D DP — prefixes of both strings
+
+**`dp[i][j]`** = LCS length of `a[0..i-1]` and `b[0..j-1]`.
+
+<StepWalkthrough>
+1. If `a[i-1] == b[j-1]`: both end with the same letter → `dp[i][j] = dp[i-1][j-1] + 1`.
+2. Else: skip one side → `dp[i][j] = max(dp[i-1][j], dp[i][j-1])`.
+3. Fill row by row. Answer: `dp[n][m]`.
+</StepWalkthrough>
+
+<MemoryVisualization>
+{`a = "abcde", b = "ace"
+
+When i=3 (seen "abc"), j=2 (seen "ac"):
+  a[2]='c' == b[1]='c' → dp[3][2] = dp[2][1] + 1
+
+When chars differ:
+  dp[i][j] = best of "drop last of a" or "drop last of b"`}
+</MemoryVisualization>
+
+```java
+int lcs(String a, String b) {
+    int n = a.length(), m = b.length();
+    int[][] dp = new int[n + 1][m + 1];
+    for (int i = 1; i <= n; i++) {
+        for (int j = 1; j <= m; j++) {
+            if (a.charAt(i - 1) == b.charAt(j - 1))
+                dp[i][j] = dp[i - 1][j - 1] + 1;
+            else
+                dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+        }
+    }
+    return dp[n][m];
+}
+```
+
+LIS is **1D sequence DP** (one array, look backward). LCS is **2D sequence DP** (two prefixes). Same spirit: remember sub-answers.
+
+<CommonMistakes>
+- **Returning `dp[n-1]` for LIS** — you need `max` over all `dp[i]`, not just the last index.
+- **Confusing subsequence with substring** — subsequence may skip elements; substring must be contiguous.
+- **Off-by-one in LCS** — `a.charAt(i - 1)` because `dp[i]` means first `i` characters.
+- **Strict vs non-strict LIS** — use `<` for strictly increasing; `<=` for non-decreasing.
+</CommonMistakes>
+
+<MiniChallenge>
+Compute LCS of `"abc"` and `"adc"` by hand. Fill a 4×4 `dp` table (with row/col 0 as empty). Answer length: **2** (`"ac"`).
+</MiniChallenge>
+
+<LessonRecap>
+- **LIS:** `dp[i]` = best length ending at `i`; look at all `j < i` where `nums[j] < nums[i]`.
+- **LCS:** `dp[i][j]` = best for prefixes; match → diagonal +1, mismatch → max of left/top.
+- Both are **remember sub-answers on sequence prefixes**.
+- LIS: O(n²). LCS: O(n · m).
+</LessonRecap>
+
+<Complexity
+  rows={[
+    { operation: "LIS (brute force subsequences)", time: "O(2^n)", space: "O(n)" },
+    { operation: "LIS (DP)", time: "O(n²)", space: "O(n)" },
+    { operation: "LIS (patience / binary search)", time: "O(n log n)", space: "O(n)", notes: "Advanced shortcut" },
+    { operation: "LCS (2D DP)", time: "O(n · m)", space: "O(n · m)" },
+    { operation: "LCS (rolling rows)", time: "O(n · m)", space: "O(m)" },
+    { operation: "Edit distance", time: "O(n · m)", space: "O(n · m)" },
+  ]}
+/>
+
+<Quiz
+  question="For LIS, why do we take max over all dp[i] instead of returning dp[n-1]?"
+  options={[
+    "The last element might not be part of the longest subsequence",
+    "dp[n-1] is always zero",
+    "Java arrays are 0-indexed",
+    "We need the first element only"
+  ]}
+  answer={0}
+  hint="The longest increasing subsequence might end before the last index."
+/>
+
+<Practice
+  problems={[
+    { n: 1, name: "Longest Increasing Subsequence", slug: "longest-increasing-subsequence", difficulty: "Medium", list: "NC 150" },
+    { n: 2, name: "Longest Common Subsequence", slug: "longest-common-subsequence", difficulty: "Medium", list: "NC 150" },
+    { n: 3, name: "Edit Distance", slug: "edit-distance", difficulty: "Medium", list: "NC 150" },
+    { n: 4, name: "Distinct Subsequences", slug: "distinct-subsequences", difficulty: "Hard", list: "NC 150" },
+    { n: 5, name: "Longest Palindromic Subsequence", slug: "longest-palindromic-subsequence", difficulty: "Medium" },
+    { n: 6, name: "Russian Doll Envelopes", slug: "russian-doll-envelopes", difficulty: "Hard" },
+  ]}
+/>

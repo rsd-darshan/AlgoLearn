@@ -1,0 +1,122 @@
+---
+title: Solutions
+description: Optimal Java solutions for every problem wired in this chapter.
+chapter: 13-bit-manipulation
+slug: solutions
+---
+
+# Bit Manipulation — Solutions
+
+## Bit Basics
+
+<Solution n={1} name="Single Number" slug="single-number" difficulty="Easy" time="O(n)" space="O(1)" list="NC 150" idea="XOR everything; pairs cancel.">
+
+```java
+int singleNumber(int[] nums) {
+    int x = 0;
+    for (int n : nums) x ^= n;
+    return x;
+}
+```
+</Solution>
+
+<Solution n={2} name="Number of 1 Bits" slug="number-of-1-bits" difficulty="Easy" time="O(k)" space="O(1)" list="NC 150" idea="Brian Kernighan: n &= (n - 1) clears the lowest set bit each iteration.">
+
+```java
+int hammingWeight(int n) {
+    int count = 0;
+    while (n != 0) { n &= (n - 1); count++; }
+    return count;
+}
+```
+</Solution>
+
+<Solution n={3} name="Counting Bits" slug="counting-bits" difficulty="Easy" time="O(n)" space="O(n)" list="NC 150" idea="bits[i] = bits[i >> 1] + (i & 1).">
+
+```java
+int[] countBits(int n) {
+    int[] bits = new int[n + 1];
+    for (int i = 1; i <= n; i++) bits[i] = bits[i >> 1] + (i & 1);
+    return bits;
+}
+```
+</Solution>
+
+<Solution n={4} name="Reverse Bits" slug="reverse-bits" difficulty="Easy" time="O(1)" space="O(1)" list="NC 150">
+
+```java
+int reverseBits(int n) {
+    int result = 0;
+    for (int i = 0; i < 32; i++) {
+        result = (result << 1) | (n & 1);
+        n >>>= 1;
+    }
+    return result;
+}
+```
+</Solution>
+
+<Solution n={5} name="Power of Two" slug="power-of-two" difficulty="Easy" time="O(1)" space="O(1)">
+
+```java
+boolean isPowerOfTwo(int n) {
+    return n > 0 && (n & (n - 1)) == 0;
+}
+```
+</Solution>
+
+<Solution n={6} name="Missing Number" slug="missing-number" difficulty="Easy" time="O(n)" space="O(1)" list="NC 150" idea="XOR i with nums[i] and n; the missing value survives.">
+
+```java
+int missingNumber(int[] nums) {
+    int x = nums.length;
+    for (int i = 0; i < nums.length; i++) x ^= i ^ nums[i];
+    return x;
+}
+```
+</Solution>
+
+## Common Bit Tricks
+
+<Solution n={7} name="Single Number II" slug="single-number-ii" difficulty="Medium" time="O(n)" space="O(1)" idea="Track ones and twos counts using bitwise state.">
+
+```java
+int singleNumber(int[] nums) {
+    int ones = 0, twos = 0;
+    for (int n : nums) {
+        ones = (ones ^ n) & ~twos;
+        twos = (twos ^ n) & ~ones;
+    }
+    return ones;
+}
+```
+</Solution>
+
+<Solution n={8} name="Sum of Two Integers" slug="sum-of-two-integers" difficulty="Medium" time="O(log n)" space="O(1)" list="NC 150" idea="XOR for sum without carry; AND + shift for carry.">
+
+```java
+int getSum(int a, int b) {
+    while (b != 0) {
+        int carry = (a & b) << 1;
+        a = a ^ b;
+        b = carry;
+    }
+    return a;
+}
+```
+</Solution>
+
+<Solution n={9} name="Plus One" slug="plus-one" difficulty="Easy" time="O(n)" space="O(1)" idea="Walk right-to-left; carry propagates only past 9s.">
+
+```java
+int[] plusOne(int[] digits) {
+    for (int i = digits.length - 1; i >= 0; i--) {
+        if (digits[i] < 9) { digits[i]++; return digits; }
+        digits[i] = 0;
+    }
+    int[] ans = new int[digits.length + 1];
+    ans[0] = 1;
+    return ans;
+}
+```
+</Solution>

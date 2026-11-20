@@ -1,0 +1,239 @@
+---
+title: Binary Search
+description: Templates, boundaries, and search on answer.
+chapter: 09-sorting-searching
+slug: binary-search
+---
+
+# Binary Search
+
+<LessonObjective>
+
+By the end of this lesson you will:
+
+- Search a sorted list like a **phone book** — open the middle, halve the problem
+- Use the **exact target** template and the **boundary / first true** template
+- Trace `lo`, `hi`, `mid` without off-by-one bugs
+- Apply binary search to **answer space** when a feasibility check is monotonic
+- Avoid overflow and infinite loops
+
+</LessonObjective>
+
+<BeginnerIntuition>
+
+A phone book is sorted by last name. Looking for "Smith":
+
+1. Open the **middle** of the book
+2. If the name is **too early**, throw away the left half; if **too late**, throw away the right half
+3. Repeat on the remaining pages
+
+Each step cuts the remaining work **in half** → **O(log n)** for `n` entries.
+
+Binary search needs **sorted order** (or a **monotonic** yes/no predicate).
+
+</BeginnerIntuition>
+
+<VisualExplanation>
+
+Sorted array: `[1, 3, 5, 7, 9, 11, 13]`, target `9`
+
+```
+indices:  0  1  2  3  4   5   6
+          1  3  5  7  9  11  13
+                    ^
+                   mid=7, 9>7 → search right half
+```
+
+Next range `[9,11,13]` → mid `9` → found.
+
+</VisualExplanation>
+
+<MentalModel>
+
+**Halve the haystack.** Two templates:
+
+1. **Exact match** — `lo <= hi`, return index or -1
+2. **First true** — `lo < hi`, `hi` exclusive, return first index where predicate holds
+
+Pick one template per problem and stay consistent.
+
+</MentalModel>
+
+---
+
+## Brute force: scan every slot
+
+Linear search from `0` to `n-1` — **O(n)**. Fine for tiny arrays; binary search wins when sorted and large.
+
+---
+
+## Template 1: exact target
+
+```java
+int search(int[] a, int target) {
+    int lo = 0, hi = a.length - 1;
+    while (lo <= hi) {
+        int mid = (lo + hi) >>> 1;
+        if (a[mid] == target) return mid;
+        if (a[mid] < target) lo = mid + 1;
+        else hi = mid - 1;
+    }
+    return -1;
+}
+```
+
+<Visualizer initial={`class Main {
+    public static int search(int[] a, int target) {
+        int lo = 0, hi = a.length - 1;
+        while (lo <= hi) {
+            int mid = (lo + hi) >>> 1;
+            if (a[mid] == target) return mid;
+            if (a[mid] < target) lo = mid + 1;
+            else hi = mid - 1;
+        }
+        return -1;
+    }
+
+    public static void main(String[] args) {
+        int[] a = {1, 3, 5, 7, 9, 11, 13};
+        System.out.println(search(a, 9));
+        System.out.println(search(a, 4));
+    }
+}`} />
+
+<IterationTrace
+  steps={[
+    {
+      label: "target = 9",
+      lines: ["lo=0 hi=6 mid=3 a[3]=7 < 9 → lo=4", "lo=4 hi=6 mid=5 a[5]=11 > 9 → hi=4", "lo=4 hi=4 mid=4 a[4]=9 → return 4"],
+    },
+    {
+      label: "target = 4 (missing)",
+      lines: ["eventually lo > hi → return -1"],
+    },
+  ]}
+/>
+
+<MemoryVisualization>
+
+{`Only a few int variables on the stack: lo, hi, mid.
+No extra array — O(1) space.
+Each iteration halves the index range.`}
+
+</MemoryVisualization>
+
+---
+
+## Template 2: first index where predicate is true
+
+Pattern: `false false false true true` on a sorted array.
+
+```java
+int firstTrue(int[] a) {
+    int lo = 0, hi = a.length;             // hi exclusive
+    while (lo < hi) {
+        int mid = (lo + hi) >>> 1;
+        if (predicate(a[mid])) hi = mid;   // mid might be answer
+        else lo = mid + 1;
+    }
+    return lo;                              // may be a.length if none
+}
+```
+
+Use for lower bound, upper bound, first bad version, minimum feasible speed, etc.
+
+<StepWalkthrough>
+
+**First index with value ≥ 7 in [1,3,5,7,9,11]**
+
+1. `lo=0 hi=6` → mid=3, `a[3]=7` satisfies → `hi=3`
+2. `lo=0 hi=3` → mid=1, `a[1]=3` no → `lo=2`
+3. `lo=2 hi=3` → mid=2, `a[2]=5` no → `lo=3`
+4. `lo=3 hi=3` → return **3**
+
+</StepWalkthrough>
+
+---
+
+## Search on the answer (monotonic feasibility)
+
+When the answer is a number `x` and `feasible(x)` flips from false to true:
+
+```java
+int minSpeed(int[] piles, int h) {
+    int lo = 1, hi = Arrays.stream(piles).max().getAsInt();
+    while (lo < hi) {
+        int mid = (lo + hi) >>> 1;
+        if (feasible(piles, h, mid)) hi = mid;
+        else lo = mid + 1;
+    }
+    return lo;
+}
+```
+
+Brute force would try every speed from `1` to `max(piles)` — **O(max · n)**. Binary search on speed → **O(n log max)**.
+
+---
+
+## Rotated sorted array (one broken phone book)
+
+At most one "pivot" where order breaks. Each step identifies which half is sorted and whether target lies inside it — still **O(log n)**.
+
+<Complexity
+  rows={[
+    { operation: "Linear scan", time: "O(n)", space: "O(1)" },
+    { operation: "Binary search exact", time: "O(log n)", space: "O(1)" },
+    { operation: "Lower / upper bound", time: "O(log n)", space: "O(1)" },
+    { operation: "Search on answer", time: "O(n log range)", space: "O(1)" },
+    { operation: "2D matrix as 1D sorted", time: "O(log(n·m))", space: "O(1)" },
+  ]}
+/>
+
+<CommonMistakes>
+
+- **`(lo + hi) / 2` overflow** — use `(lo + hi) >>> 1`
+- **Mixing templates** — `<=` vs `<` on `hi` must match your return meaning
+- **Infinite loop** — with `lo < hi`, must move `lo` or `hi` every iteration
+- **Searching unsorted data** — predicate must be monotonic
+- **Off-by-one on bounds** — exclusive `hi = n` vs inclusive `hi = n-1`
+
+</CommonMistakes>
+
+<MiniChallenge>
+
+`lo=0`, `hi=1` (exclusive template), `predicate(mid)` false at `mid=0`. What are new `lo` and `hi`?
+
+<RevealAnswer title="Answer">
+`lo = mid + 1 = 1`. Loop ends because `lo < hi` is false (`1 < 1`). Return `lo = 1`.
+</RevealAnswer>
+
+</MiniChallenge>
+
+<Quiz
+  question="Why use >>> 1 instead of / 2 for mid?"
+  options={["Faster on all CPUs", "Avoids lo+hi int overflow", "Required for negatives", "Makes sort stable"]}
+  answer={1}
+  hint="lo and hi can be near Integer.MAX_VALUE."
+/>
+
+<LessonRecap>
+
+- Binary search = **phone book halving** on sorted data
+- **Template 1:** `lo <= hi` for exact index
+- **Template 2:** `lo < hi`, exclusive `hi`, for first true
+- **Search on answer** when feasibility is monotonic
+- Safe midpoint: **`(lo + hi) >>> 1`**
+
+</LessonRecap>
+
+<Practice
+  problems={[
+    { n: 1, name: "Binary Search", slug: "binary-search", difficulty: "Easy", list: "NC 150" },
+    { n: 2, name: "Search a 2D Matrix", slug: "search-a-2d-matrix", difficulty: "Medium", list: "NC 150" },
+    { n: 3, name: "Koko Eating Bananas", slug: "koko-eating-bananas", difficulty: "Medium", list: "NC 150" },
+    { n: 4, name: "Find Minimum in Rotated Sorted Array", slug: "find-minimum-in-rotated-sorted-array", difficulty: "Medium", list: "NC 150" },
+    { n: 5, name: "Search in Rotated Sorted Array", slug: "search-in-rotated-sorted-array", difficulty: "Medium", list: "NC 150" },
+    { n: 6, name: "Time Based Key-Value Store", slug: "time-based-key-value-store", difficulty: "Medium", list: "NC 150" },
+    { n: 7, name: "Median of Two Sorted Arrays", slug: "median-of-two-sorted-arrays", difficulty: "Hard", list: "NC 150" },
+  ]}
+/>

@@ -1,0 +1,244 @@
+---
+title: Heap Basics
+description: Min-heap, max-heap, and heapify.
+chapter: 07-heaps
+slug: heap-basics
+---
+
+# Heap Basics
+
+<LessonObjective>
+
+By the end of this lesson you will:
+
+- Picture a heap as a **priority line**: the front always has the best ticket (min or max)
+- Store that line in a **plain array** with parent/child index math
+- **Heapify** an unsorted array in O(n) by sifting down
+- Push and pop in O(log n)
+- Understand heap memory layout vs tree picture
+
+</LessonObjective>
+
+<BeginnerIntuition>
+
+Imagine a line at a clinic where the person with the **smallest ticket number** is always served next — that is a **min-heap**. A **max-heap** serves the **largest** ticket first.
+
+The line is not stored as a chain of `TreeNode` objects. It is stored in an **array**, but we still draw it as a **complete binary tree** to see who must stand behind whom: every parent is at least as good as its children (≤ for min-heap, ≥ for max-heap).
+
+</BeginnerIntuition>
+
+<VisualExplanation>
+
+Array `[ -3, 4, 2, 9, 7, 1, 6 ]` as min-heap tree (index under each node):
+
+```
+        -3 (0)
+       /    \
+     4 (1)   2 (2)
+    /  \     /  \
+   9   7   1    6
+  (3)(4) (5)  (6)
+```
+
+Parent at index `i` is always ≤ both children. The minimum `-3` sits at index `0` — front of the priority line.
+
+</VisualExplanation>
+
+<MentalModel>
+
+**Priority line + array indices.**
+
+- `parent(i) = (i - 1) / 2`
+- `leftChild(i) = 2 * i + 1`
+- `rightChild(i) = 2 * i + 2`
+
+Complete tree shape means no gaps in the array from `0` to `size - 1`.
+
+</MentalModel>
+
+---
+
+## Brute force: find minimum by scanning
+
+Given `[9, 4, 7, 1, -3, 2, 6]`, walk every slot — **O(n)** to find `-3`.
+
+A heap keeps the winner at index `0` so **peek** is **O(1)**. Pay **O(log n)** on insert/pop to maintain the line.
+
+---
+
+## Sift down (fix one position)
+
+If a parent is larger than a child in a min-heap, swap with the **smaller child** and repeat downward.
+
+<Visualizer initial={`import java.util.*;
+
+class Main {
+    public static void siftDown(int[] h, int i, int n) {
+        while (true) {
+            int l = 2 * i + 1, r = 2 * i + 2, smallest = i;
+            if (l < n && h[l] < h[smallest]) smallest = l;
+            if (r < n && h[r] < h[smallest]) smallest = r;
+            if (smallest == i) return;
+            int tmp = h[i]; h[i] = h[smallest]; h[smallest] = tmp;
+            i = smallest;
+        }
+    }
+
+    public static void heapify(int[] h) {
+        int n = h.length;
+        for (int i = n / 2 - 1; i >= 0; i--) siftDown(h, i, n);
+    }
+
+    public static void main(String[] args) {
+        int[] h = {9, 4, 7, 1, -3, 2, 6};
+        heapify(h);
+        System.out.println(Arrays.toString(h));
+    }
+}`} />
+
+<StepWalkthrough>
+
+**Heapify `[9, 4, 7, 1, -3, 2, 6]`**
+
+1. Last non-leaf index = `n/2 - 1 = 2` (value `7`)
+2. Sift down from indices `2, 1, 0` (bottom-up)
+3. When `-3` bubbles to index `0`, array becomes `[-3, 1, 2, 9, 7, 4, 6]` (one valid min-heap layout)
+
+</StepWalkthrough>
+
+<IterationTrace
+  steps={[
+    {
+      label: "siftDown at i=4 (value -3)",
+      lines: ["already a leaf → nothing to do"],
+    },
+    {
+      label: "siftDown at i=1 (value 4)",
+      lines: ["children 9, 7 — 4 is smallest among three → stop"],
+    },
+    {
+      label: "siftDown at i=0 (value 9)",
+      lines: ["swap 9 with smaller child 1 → swap down until -3 reaches root"],
+    },
+  ]}
+/>
+
+<MemoryVisualization>
+
+{`int[] h on the stack points to one contiguous heap array object:
+
+  index:  0   1   2   3   4   5   6
+  value: -3   1   2   9   7   4   6
+
+No TreeNode pointers — only integers in one block. Cache-friendly.`}
+
+</MemoryVisualization>
+
+```java
+void heapify(int[] h) {
+    int n = h.length;
+    for (int i = n / 2 - 1; i >= 0; i--)
+        siftDown(h, i, n);
+}
+```
+
+---
+
+## Push (join the line) and pop (serve front)
+
+```java
+void push(List<Integer> h, int x) {
+    h.add(x);
+    int i = h.size() - 1;
+    while (i > 0) {
+        int p = (i - 1) / 2;
+        if (h.get(p) <= h.get(i)) break;
+        Collections.swap(h, i, p);
+        i = p;
+    }
+}
+
+int pop(List<Integer> h) {
+    int top = h.get(0);
+    int last = h.remove(h.size() - 1);
+    if (!h.isEmpty()) {
+        h.set(0, last);
+        siftDown(h, 0, h.size());
+    }
+    return top;
+}
+```
+
+<IterationTrace
+  steps={[
+    {
+      label: "push(5) into min-heap [-3, 1, 2, ...]",
+      lines: ["append 5 at end", "compare with parent, swap up while smaller than parent", "O(log n) swaps"],
+    },
+    {
+      label: "pop()",
+      lines: ["save h[0]", "move last element to h[0]", "siftDown from 0", "return old minimum"],
+    },
+  ]}
+/>
+
+---
+
+## Heap sort (optional capstone)
+
+Build a **max-heap**, repeatedly swap root with last unsorted slot, sift down — **O(n log n)**, in-place, not stable.
+
+<Complexity
+  rows={[
+    { operation: "Brute force min scan", time: "O(n)", space: "O(1)" },
+    { operation: "peek min/max", time: "O(1)", space: "O(1)" },
+    { operation: "push / pop", time: "O(log n)", space: "O(1)" },
+    { operation: "heapify (build heap)", time: "O(n)", space: "O(1)" },
+    { operation: "heap sort", time: "O(n log n)", space: "O(1)", notes: "In-place" },
+  ]}
+/>
+
+<CommonMistakes>
+
+- **0-based vs 1-based formulas** — this course uses index `0` at root; `left = 2i+1`, `right = 2i+2`
+- **Forgetting `n` in siftDown** — during heap sort, only sift inside the unsorted prefix
+- **Removing arbitrary middle element** — heaps are not search trees; middle delete is awkward
+- **Mixing min and max** — Java `PriorityQueue` is min by default; use `Comparator.reverseOrder()` for max
+
+</CommonMistakes>
+
+<MiniChallenge>
+
+For array `[3, 1, 2]`, draw the tree after one sift-down from index `0` assuming min-heap. What is at index `0`?
+
+<RevealAnswer title="Answer">
+Swap `3` with smaller child `1` → `[1, 3, 2]`. Root is **1**.
+</RevealAnswer>
+
+</MiniChallenge>
+
+<Quiz
+  question="Where is the minimum element in a min-heap stored?"
+  options={["Always index 0", "Always the last index", "At a leaf only", "Anywhere"]}
+  answer={0}
+  hint="Front of the priority line."
+/>
+
+<LessonRecap>
+
+- Heap = **priority line** with O(1) peek and O(log n) push/pop
+- Stored in an **array** with index arithmetic, not linked nodes
+- **Heapify** bottom-up sift-down → **O(n)** to build
+- **Sift up** on push, **sift down** on pop
+- Know min vs max and **0-based** index rules
+
+</LessonRecap>
+
+<Practice
+  problems={[
+    { n: 1, name: "Kth Largest Element in an Array", slug: "kth-largest-element-in-an-array", difficulty: "Medium", list: "NC 150" },
+    { n: 2, name: "Last Stone Weight", slug: "last-stone-weight", difficulty: "Easy", list: "NC 150" },
+    { n: 3, name: "Sort an Array", slug: "sort-an-array", difficulty: "Medium" },
+    { n: 4, name: "Find Median from Data Stream", slug: "find-median-from-data-stream", difficulty: "Hard", list: "NC 150" },
+  ]}
+/>

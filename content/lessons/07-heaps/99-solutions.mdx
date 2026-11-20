@@ -1,0 +1,151 @@
+---
+title: Solutions
+description: Optimal Java solutions for every problem wired in this chapter.
+chapter: 07-heaps
+slug: solutions
+---
+
+# Heaps & Priority Queues — Solutions
+
+## Heap Basics
+
+<Solution n={1} name="Kth Largest Element in an Array" slug="kth-largest-element-in-an-array" difficulty="Medium" time="O(n log k)" space="O(k)" list="NC 150" idea="Maintain a min-heap of size k.">
+
+```java
+int findKthLargest(int[] nums, int k) {
+    PriorityQueue<Integer> pq = new PriorityQueue<>();
+    for (int x : nums) {
+        pq.offer(x);
+        if (pq.size() > k) pq.poll();
+    }
+    return pq.peek();
+}
+```
+</Solution>
+
+<Solution n={2} name="Last Stone Weight" slug="last-stone-weight" difficulty="Easy" time="O(n log n)" space="O(n)" list="NC 150" idea="Max-heap; smash the two heaviest until ≤ 1 remains.">
+
+```java
+int lastStoneWeight(int[] stones) {
+    PriorityQueue<Integer> pq = new PriorityQueue<>(Comparator.reverseOrder());
+    for (int s : stones) pq.offer(s);
+    while (pq.size() > 1) {
+        int a = pq.poll(), b = pq.poll();
+        if (a != b) pq.offer(a - b);
+    }
+    return pq.isEmpty() ? 0 : pq.peek();
+}
+```
+</Solution>
+
+<Solution n={3} name="Sort an Array" slug="sort-an-array" difficulty="Medium" time="O(n log n)" space="O(log n)" idea="Use Arrays.sort or merge sort. Quicksort with random pivot gives the best constants.">
+
+```java
+int[] sortArray(int[] nums) {
+    Arrays.sort(nums);
+    return nums;
+}
+```
+</Solution>
+
+## PriorityQueue in Java
+
+<Solution n={4} name="Kth Largest Element in a Stream" slug="kth-largest-element-in-a-stream" difficulty="Easy" time="O(log k) per add" space="O(k)" list="NC 150" idea="Min-heap of size k; peek is the k-th largest.">
+
+```java
+class KthLargest {
+    PriorityQueue<Integer> pq = new PriorityQueue<>();
+    int k;
+    KthLargest(int k, int[] nums) { this.k = k; for (int x : nums) add(x); }
+    public int add(int x) {
+        pq.offer(x);
+        if (pq.size() > k) pq.poll();
+        return pq.peek();
+    }
+}
+```
+</Solution>
+
+<Solution n={5} name="Top K Frequent Elements" slug="top-k-frequent-elements" difficulty="Medium" time="O(n)" space="O(n)" list="NC 150" idea="See Hashing → Solutions (bucket sort version is optimal).">
+
+```java
+// See Hashing → Solutions for the O(n) bucket-sort variant.
+```
+</Solution>
+
+<Solution n={6} name="K Closest Points to Origin" slug="k-closest-points-to-origin" difficulty="Medium" time="O(n log k)" space="O(k)" list="NC 150" idea="Max-heap keyed by squared distance, size k.">
+
+```java
+int[][] kClosest(int[][] points, int k) {
+    PriorityQueue<int[]> pq = new PriorityQueue<>((a, b) ->
+        (b[0] * b[0] + b[1] * b[1]) - (a[0] * a[0] + a[1] * a[1]));
+    for (int[] p : points) {
+        pq.offer(p);
+        if (pq.size() > k) pq.poll();
+    }
+    return pq.toArray(new int[0][]);
+}
+```
+</Solution>
+
+<Solution n={7} name="Task Scheduler" slug="task-scheduler" difficulty="Medium" time="O(n)" space="O(1)" list="NC 150" idea="Closed-form: answer = max(n, (maxFreq − 1) · (n + 1) + tiesAtMax).">
+
+```java
+int leastInterval(char[] tasks, int n) {
+    int[] freq = new int[26];
+    for (char t : tasks) freq[t - 'A']++;
+    int max = 0, ties = 0;
+    for (int f : freq) {
+        if (f > max) { max = f; ties = 1; }
+        else if (f == max) ties++;
+    }
+    return Math.max(tasks.length, (max - 1) * (n + 1) + ties);
+}
+```
+</Solution>
+
+<Solution n={8} name="Design Twitter" slug="design-twitter" difficulty="Medium" time="getFeed O(k log k)" space="O(n)" list="NC 150" idea="Per-user tweet list with monotonic timestamps + max-heap merge for feed.">
+
+```java
+class Twitter {
+    static int time = 0;
+    Map<Integer, List<int[]>> tweets = new HashMap<>();      // user -> [time, tweetId]
+    Map<Integer, Set<Integer>> follows = new HashMap<>();
+    public void postTweet(int u, int t) {
+        tweets.computeIfAbsent(u, k -> new ArrayList<>()).add(new int[]{++time, t});
+    }
+    public List<Integer> getNewsFeed(int u) {
+        PriorityQueue<int[]> pq = new PriorityQueue<>((a, b) -> b[0] - a[0]);
+        Set<Integer> ids = new HashSet<>(follows.getOrDefault(u, new HashSet<>()));
+        ids.add(u);
+        for (int id : ids)
+            for (int[] tw : tweets.getOrDefault(id, List.of())) pq.offer(tw);
+        List<Integer> ans = new ArrayList<>();
+        for (int i = 0; i < 10 && !pq.isEmpty(); i++) ans.add(pq.poll()[1]);
+        return ans;
+    }
+    public void follow(int f, int t) { follows.computeIfAbsent(f, k -> new HashSet<>()).add(t); }
+    public void unfollow(int f, int t) { follows.getOrDefault(f, new HashSet<>()).remove(t); }
+}
+```
+</Solution>
+
+<Solution n={9} name="Find Median from Data Stream" slug="find-median-from-data-stream" difficulty="Hard" time="O(log n) per add" space="O(n)" list="NC 150" idea="Two heaps: max-heap lower half, min-heap upper half.">
+
+```java
+class MedianFinder {
+    PriorityQueue<Integer> lo = new PriorityQueue<>(Comparator.reverseOrder());
+    PriorityQueue<Integer> hi = new PriorityQueue<>();
+    public void addNum(int x) {
+        lo.offer(x);
+        hi.offer(lo.poll());
+        if (hi.size() > lo.size()) lo.offer(hi.poll());
+    }
+    public double findMedian() {
+        return lo.size() == hi.size()
+            ? (lo.peek() + hi.peek()) / 2.0
+            : lo.peek();
+    }
+}
+```
+</Solution>

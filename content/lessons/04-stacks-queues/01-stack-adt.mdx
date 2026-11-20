@@ -1,0 +1,278 @@
+---
+title: Stack ADT
+description: LIFO operations with ArrayDeque.
+chapter: 04-stacks-queues
+slug: stack-adt
+---
+
+# Stack ADT
+
+<LessonObjective>
+By the end of this lesson you will be able to:
+
+- Define a **stack** as a Last-In-First-Out (LIFO) collection.
+- Use `ArrayDeque` in Java for `push`, `pop`, and `peek` in O(1) time.
+- Solve **Valid Parentheses** with a stack — the classic first stack problem.
+- Explain why Java's legacy `Stack` class is avoided in modern code.
+</LessonObjective>
+
+<BeginnerIntuition>
+Picture a **stack of plates** in a cafeteria. You add a plate on **top** and you take a plate from **top**. The last plate you placed is the first one you remove.
+
+That is **LIFO** — **L**ast **I**n, **F**irst **O**ut.
+
+A stack only cares about the **top**. You do not reach into the middle. Three operations cover almost everything:
+
+- **push** — add on top
+- **pop** — remove from top
+- **peek** — look at top without removing
+</BeginnerIntuition>
+
+<VisualExplanation>
+```
+        push(3)
+          ↓
+    ┌───┬───┬───┐
+    │ 1 │ 2 │ 3 │  ← top (peek / pop here)
+    └───┴───┴───┘
+          ↑
+       bottom
+
+pop() → returns 3, stack is now [1, 2]
+```
+</VisualExplanation>
+
+<MentalModel>
+A stack is a **one-ended** structure. Think "top of the pile only."
+
+In Java, use `Deque` (double-ended queue) implemented by `ArrayDeque`:
+
+```java
+Deque<Integer> stack = new ArrayDeque<>();
+stack.push(10);   // add to top
+stack.push(20);
+int top = stack.peek();  // 20 — look, don't remove
+int out = stack.pop();   // 20 — remove and return
+boolean empty = stack.isEmpty();
+```
+
+| Method | Meaning |
+|--------|---------|
+| `push(x)` | Put `x` on top |
+| `pop()` | Remove and return top (throws if empty) |
+| `peek()` | Return top without removing (`null` if empty) |
+| `isEmpty()` | Is the stack empty? |
+
+**ADT** (Abstract Data Type) means we describe *behavior* (LIFO), not *implementation*. `ArrayDeque` is the fast implementation we use in practice.
+</MentalModel>
+
+---
+
+## Brute force first: Valid Parentheses without a stack
+
+**Problem:** Is a string like `"({[]})"` balanced? Every opener must match the correct closer in the right order.
+
+Brute force idea: repeatedly remove adjacent matching pairs `"()"`, `"[]"`, `"{}"` until nothing changes. If the string becomes empty, it was valid.
+
+```java
+boolean isValidBrute(String s) {
+    String prev = "";
+    String cur = s;
+    while (!cur.equals(prev)) {
+        prev = cur;
+        cur = cur.replace("()", "")
+                 .replace("[]", "")
+                 .replace("{}", "");
+    }
+    return cur.isEmpty();
+}
+```
+
+This works on small examples but creates many new strings — **slow** and wasteful for long inputs. The stack gives **O(n)** time and **O(n)** space with a single left-to-right scan.
+
+---
+
+## Stack solution: Valid Parentheses
+
+**Rule:** When you see an **opener**, push it. When you see a **closer**, the top of the stack must be its matching opener.
+
+```java
+boolean isValid(String s) {
+    Deque<Character> stack = new ArrayDeque<>();
+    Map<Character, Character> match = Map.of(
+        ')', '(',
+        ']', '[',
+        '}', '{'
+    );
+    for (int i = 0; i < s.length(); i++) {
+        char c = s.charAt(i);
+        if (c == '(' || c == '[' || c == '{') {
+            stack.push(c);
+        } else {
+            if (stack.isEmpty() || stack.pop() != match.get(c)) {
+                return false;
+            }
+        }
+    }
+    return stack.isEmpty();
+}
+```
+
+Line by line:
+
+| Line | What it does |
+|------|----------------|
+| `Deque<Character> stack` | Our plate pile — stores open brackets. |
+| `match` map | Given a closer, what opener does it need? |
+| `for (int i = 0; …)` | Walk the string left to right, one character at a time. |
+| `char c = s.charAt(i)` | Current character. |
+| `stack.push(c)` | Opener → remember it for later. |
+| `stack.isEmpty()` | Closer but nothing to match → invalid. |
+| `stack.pop() != match.get(c)` | Wrong opener on top → invalid. |
+| `return stack.isEmpty()` | All openers must have been matched. |
+
+<IterationTrace
+  steps={[
+    {
+      label: 's = "({[]})"',
+      lines: [
+        "( → push → stack [(]",
+        "{ → push → stack [({]",
+        "[ → push → stack [({[]",
+        "] → pop [ matches ] → stack [({]",
+        "} → pop { matches } → stack [(]",
+        ") → pop ( matches ) → stack []",
+        "loop done, stack empty → return true",
+      ],
+    },
+    {
+      label: 's = "([)]" — invalid',
+      lines: [
+        "( → push → [(]",
+        "[ → push → [([]",
+        ") → pop [ but need ( → return false",
+      ],
+    },
+  ]}
+/>
+
+<StepWalkthrough>
+**Stack template for bracket matching**
+
+1. Create an empty stack.
+2. Scan each character left to right.
+3. Opener → push.
+4. Closer → if stack empty or top doesn't match → false; else pop.
+5. After the scan, valid only if stack is empty.
+</StepWalkthrough>
+
+<Visualizer initial={`import java.util.*;
+
+class Main {
+    public static boolean isValid(String s) {
+        Deque<Character> stack = new ArrayDeque<>();
+        Map<Character, Character> match = Map.of(')', '(', ']', '[', '}', '{');
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '(' || c == '[' || c == '{') {
+                stack.push(c);
+            } else {
+                if (stack.isEmpty() || stack.pop() != match.get(c)) return false;
+            }
+        }
+        return stack.isEmpty();
+    }
+
+    public static void main(String[] args) {
+        System.out.println(isValid("({[]})"));
+        System.out.println(isValid("([)]"));
+    }
+}`} />
+
+Step through and watch the stack grow on openers and shrink on closers.
+
+<MemoryVisualization>
+{`String: ( { [ ] } )
+
+After processing "( { [ ]":
+  stack (bottom → top):  (  {
+                         ↑ top = {
+
+After "]": pop [ — matched
+After "}": pop { — matched
+After ")": pop ( — matched
+  stack: empty → valid`}
+</MemoryVisualization>
+
+<Note title="Avoid java.util.Stack">
+The old `Stack` class is synchronized and extends `Vector` — slower than `ArrayDeque`. In interviews and production, write `Deque<T> stack = new ArrayDeque<>();`.
+</Note>
+
+---
+
+## Min stack pattern (bonus)
+
+Track the minimum value in O(1) by storing pairs `[value, minSoFar]` on the stack:
+
+```java
+Deque<int[]> stack = new ArrayDeque<>();
+
+void push(int x) {
+    int min = stack.isEmpty() ? x : Math.min(x, stack.peek()[1]);
+    stack.push(new int[]{x, min});
+}
+
+int getMin() {
+    return stack.peek()[1];
+}
+```
+
+Each plate remembers "what was the smallest value at or below me on the stack?"
+
+<CommonMistakes>
+- **Using `Stack` instead of `ArrayDeque`** — slower; not idiomatic modern Java.
+- **`pop()` on empty stack** — throws `NoSuchElementException`. Check `isEmpty()` first.
+- **`peek()` on empty** — returns `null` for `Deque`. Do not unbox null into `int`.
+- **Mixing `push` and `add`** — on `Deque`, `push` adds to the head (top). `add` adds to the tail. For a stack, always use `push` / `pop` / `peek`.
+</CommonMistakes>
+
+<MiniChallenge>
+Trace `isValid("{{[()]}}")` by hand. Write the stack contents after each character. Then trace `"((("` — why does it return false?
+
+<RevealAnswer title="Answer">
+`"((("` pushes three open parens; loop ends with non-empty stack → false.
+</RevealAnswer>
+</MiniChallenge>
+
+<LessonRecap>
+- Stack = **LIFO** = stack of plates: push/pop/peek at the top only.
+- Java: `Deque<T> stack = new ArrayDeque<>();`
+- **Valid Parentheses:** push openers, match closers against top.
+- Brute force string replacement works but is slow; stack scan is O(n).
+- Never use the legacy `Stack` class in new code.
+</LessonRecap>
+
+<Quiz
+  question="You push 1, then 2, then 3. What does pop() return?"
+  options={["1", "2", "3", "null"]}
+  answer={2}
+  hint="Last in, first out — 3 went on top most recently."
+/>
+
+<Complexity
+  rows={[
+    { operation: "push / pop / peek", time: "O(1)", space: "O(n)", notes: "n items stored" },
+    { operation: "Valid parentheses scan", time: "O(n)", space: "O(n)" },
+    { operation: "Min stack getMin", time: "O(1)", space: "O(n)" },
+  ]}
+/>
+
+<Practice
+  problems={[
+    { n: 1, name: "Valid Parentheses", slug: "valid-parentheses", difficulty: "Easy", list: "NC 150" },
+    { n: 2, name: "Min Stack", slug: "min-stack", difficulty: "Medium", list: "NC 150" },
+    { n: 3, name: "Evaluate Reverse Polish Notation", slug: "evaluate-reverse-polish-notation", difficulty: "Medium", list: "NC 150" },
+    { n: 4, name: "Generate Parentheses", slug: "generate-parentheses", difficulty: "Medium", list: "NC 150" },
+    { n: 5, name: "Car Fleet", slug: "car-fleet", difficulty: "Medium", list: "NC 150" },
+  ]}
+/>

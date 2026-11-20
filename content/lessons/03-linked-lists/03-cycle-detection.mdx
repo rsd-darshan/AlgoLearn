@@ -1,0 +1,262 @@
+---
+title: Cycle Detection
+description: Floyd's tortoise and hare algorithm.
+chapter: 03-linked-lists
+slug: cycle-detection
+---
+
+# Cycle Detection
+
+<LessonObjective>
+By the end of this lesson you will be able to:
+
+- Define a **cycle** in a linked list (a `next` pointer that points back to an earlier node).
+- Detect a cycle with a **HashSet** (brute force) and with **Floyd's algorithm** (two pointers, O(1) extra space).
+- Write the `hasCycle` loop safely without a **NullPointerException**.
+- Explain why we compare **references** (`slow == fast`), not values.
+</LessonObjective>
+
+<BeginnerIntuition>
+Back to the treasure hunt. Normally each note sends you forward until you reach a note with no next clue (`null`). A **cycle** is when one note's arrow points **backward** to a note you already visited — like a loop in the trail.
+
+If you blindly follow arrows forever, you never reach the end. You need a way to ask: "Have I been here before?" or "Am I going in circles?"
+
+Floyd's algorithm uses two explorers: a **slow** one (one step per turn) and a **fast** one (two steps). On a straight trail, the fast one hits the end. On a loop, the fast one eventually **laps** the slow one — they meet at the same note.
+</BeginnerIntuition>
+
+<VisualExplanation>
+```
+No cycle — fast reaches null:
+
+  1 → 2 → 3 → 4 → null
+  s       f           (fast outruns, hits end)
+
+With cycle — fast laps slow:
+
+  1 → 2 → 3 → 4
+      ↑       │
+      └───────┘
+
+  Eventually slow and fast land on the SAME node object.
+```
+</VisualExplanation>
+
+<MentalModel>
+**Cycle** = some node's `next` reference points to a node already reachable from `head`. It is **not** about duplicate values — two nodes can both hold `5` without forming a cycle.
+
+Two strategies:
+
+| Approach | Idea | Extra space |
+|----------|------|-------------|
+| **HashSet (brute force)** | Remember every visited node; if you see one again → cycle | O(n) |
+| **Floyd (tortoise & hare)** | Slow +1 step, fast +2 steps; if they meet → cycle | O(1) |
+
+Both run in O(n) time. Floyd wins when memory is limited — that is the interview favorite.
+</MentalModel>
+
+---
+
+## Brute force first: remember every visited node
+
+Walk the list. Put each node in a `HashSet`. If you try to add a node that is already in the set, you have a cycle.
+
+```java
+boolean hasCycleBrute(ListNode head) {
+    Set<ListNode> seen = new HashSet<>();
+    ListNode cur = head;
+    while (cur != null) {
+        if (!seen.add(cur)) {   // add returns false if already present
+            return true;
+        }
+        cur = cur.next;
+    }
+    return false;
+}
+```
+
+Line by line:
+
+- `Set<ListNode> seen` — stores **node references** we have visited (not values).
+- `seen.add(cur)` — returns `false` if `cur` was already in the set → cycle found.
+- `cur = cur.next` — standard traversal.
+- If we reach `null`, no cycle.
+
+Simple and correct. Cost: **O(n) extra memory** for the set.
+
+<IterationTrace
+  steps={[
+    {
+      label: "List 1 → 2 → 3 → null (no cycle)",
+      lines: [
+        "add node(1) → true, advance",
+        "add node(2) → true, advance",
+        "add node(3) → true, advance",
+        "cur = null → return false",
+      ],
+    },
+    {
+      label: "Cycle: 1 → 2 → 3 → 2 (3 points back to 2)",
+      lines: [
+        "add node(1) → true",
+        "add node(2) → true",
+        "add node(3) → true",
+        "next is node(2) — add node(2) → false (already seen!) → return true",
+      ],
+    },
+  ]}
+/>
+
+---
+
+## Floyd's tortoise and hare (O(1) space)
+
+```java
+boolean hasCycle(ListNode head) {
+    ListNode slow = head;
+    ListNode fast = head;
+    while (fast != null && fast.next != null) {
+        slow = slow.next;           // tortoise: 1 step
+        fast = fast.next.next;      // hare: 2 steps
+        if (slow == fast) {         // same node object?
+            return true;
+        }
+    }
+    return false;  // fast hit null — no cycle
+}
+```
+
+Line by line:
+
+| Line | What it does |
+|------|----------------|
+| `slow = head; fast = head` | Both start at the first node. |
+| `fast != null && fast.next != null` | Guard before `fast.next.next` — prevents NullPointerException. |
+| `slow = slow.next` | Move slow forward one node. |
+| `fast = fast.next.next` | Move fast forward two nodes. |
+| `slow == fast` | **Reference equality** — same object in memory, not same value. |
+| `return false` | Fast reached the end; list is acyclic. |
+
+<StepWalkthrough>
+**Why fast and slow must meet inside a cycle**
+
+Imagine the loop as a circular track. Once both pointers enter the loop, the fast pointer gains one node on the slow pointer every step. On a finite loop, it must eventually catch up — like lap counting on a running track.
+</StepWalkthrough>
+
+<IterationTrace
+  steps={[
+    {
+      label: "Cycle: nodes a(1)→b(2)→c(3)→d(4)→b (loop at b)",
+      lines: [
+        "slow=a, fast=a",
+        "slow=b, fast=c",
+        "slow=c, fast=b (fast wrapped)",
+        "slow=d, fast=d → slow==fast → return true",
+      ],
+    },
+    {
+      label: "No cycle: 1 → 2 → 3",
+      lines: [
+        "slow=1, fast=1",
+        "slow=2, fast=3",
+        "slow=3, fast=null → loop condition fails → return false",
+      ],
+    },
+  ]}
+/>
+
+<Visualizer initial={`class ListNode {
+    int val;
+    ListNode next;
+    ListNode(int v) { val = v; }
+}
+
+class Main {
+    public static boolean hasCycle(ListNode head) {
+        ListNode slow = head;
+        ListNode fast = head;
+        while (fast != null && fast.next != null) {
+            slow = slow.next;
+            fast = fast.next.next;
+            if (slow == fast) return true;
+        }
+        return false;
+    }
+
+    public static void main(String[] args) {
+        ListNode a = new ListNode(1);
+        ListNode b = new ListNode(2);
+        ListNode c = new ListNode(3);
+        ListNode d = new ListNode(4);
+        a.next = b; b.next = c; c.next = d; d.next = b;
+        System.out.println(hasCycle(a));
+    }
+}`} />
+
+The **Heap** tab shows the cycle banner when a node points back — use it to verify your mental picture of slow and fast moving at different speeds.
+
+<MemoryVisualization>
+{`Cycle example (d.next → b):
+
+  a(1) → b(2) → c(3) → d(4)
+         ↑               │
+         └───────────────┘
+
+slow and fast eventually occupy the same node reference inside the loop.`}
+</MemoryVisualization>
+
+<Note title="Finding the cycle start (preview)">
+After slow and fast meet, reset one pointer to `head` and walk both one step at a time. Where they meet again is the **cycle entrance**. That is a separate problem (`Linked List Cycle II`) — this lesson focuses on **detection only**.
+</Note>
+
+<CommonMistakes>
+- **NullPointerException** — never write `fast.next.next` without checking `fast != null && fast.next != null` first.
+- **Comparing values instead of references** — `slow.val == fast.val` is wrong; duplicate values do not mean a cycle.
+- **Starting slow and fast at different positions** — both must start at `head` for standard Floyd detection.
+- **Empty or single-node list without cycle** — both algorithms correctly return `false`; do not over-special-case.
+</CommonMistakes>
+
+<MiniChallenge>
+Draw a list with 5 nodes where the last node points to the 2nd node. Trace slow and fast through 6 moves. At which step do they first meet?
+
+<RevealAnswer title="Hint">
+Label nodes A→B→C→D→E→B. Track positions after each iteration of the while loop.
+</RevealAnswer>
+</MiniChallenge>
+
+<LessonRecap>
+- A **cycle** means a `next` pointer revisits an earlier **node object**.
+- **Brute force:** HashSet of visited nodes — simple, O(n) space.
+- **Floyd:** slow +1, fast +2; meeting inside the loop means cycle; fast hitting `null` means no cycle — O(1) space.
+- Always guard `fast.next` before taking two steps.
+- Use `==` on node references, not on `.val`.
+</LessonRecap>
+
+<Quiz
+  question="Why do we check fast != null && fast.next != null before moving fast two steps?"
+  options={[
+    "To compare values safely",
+    "To avoid NullPointerException on fast.next.next",
+    "To skip empty lists only",
+    "Because slow must stay ahead",
+  ]}
+  answer={1}
+  hint="If fast is on the last node, fast.next is null — you cannot call .next on it."
+/>
+
+<Complexity
+  rows={[
+    { operation: "Detect cycle (HashSet)", time: "O(n)", space: "O(n)" },
+    { operation: "Detect cycle (Floyd)", time: "O(n)", space: "O(1)" },
+    { operation: "Find cycle start (Floyd phase 2)", time: "O(n)", space: "O(1)" },
+  ]}
+/>
+
+<Practice
+  problems={[
+    { n: 1, name: "Linked List Cycle", slug: "linked-list-cycle", difficulty: "Easy", list: "NC 150" },
+    { n: 2, name: "Linked List Cycle II", slug: "linked-list-cycle-ii", difficulty: "Medium" },
+    { n: 3, name: "Find the Duplicate Number", slug: "find-the-duplicate-number", difficulty: "Medium", list: "NC 150" },
+    { n: 4, name: "Happy Number", slug: "happy-number", difficulty: "Easy", list: "NC 150" },
+    { n: 5, name: "Middle of the Linked List", slug: "middle-of-the-linked-list", difficulty: "Easy" },
+  ]}
+/>

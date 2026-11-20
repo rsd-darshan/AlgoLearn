@@ -1,0 +1,226 @@
+---
+title: Introduction to DP
+description: Overlapping subproblems and optimal substructure.
+chapter: 10-dynamic-programming
+slug: dp-intro
+---
+
+# Introduction to Dynamic Programming
+
+<LessonObjective>
+By the end of this lesson you will understand **dynamic programming (DP)** as **remembering sub-answers** so you never solve the same smaller problem twice. We start with brute-force recursion on **Climbing Stairs**, watch it repeat work, then fix it with a tiny memory table.
+</LessonObjective>
+
+<BeginnerIntuition>
+You are at the bottom of a staircase. Each move you can climb **1 step** or **2 steps**. How many different ways can you reach step `n`?
+
+The naive idea: at each step, try both options and count everything. That works — but the same sub-question appears over and over: *"How many ways to reach step 3?"* gets asked from many paths.
+
+**DP** means: the first time you answer a sub-question, **write it down**. Next time, read the note instead of recomputing.
+</BeginnerIntuition>
+
+---
+
+## Step 1 — Brute force (try everything)
+
+Recursion is the natural first attempt. From step `n`, you came from either step `n - 1` or step `n - 2`:
+
+```
+ways(n) = ways(n - 1) + ways(n - 2)
+```
+
+Base cases: `ways(0) = 1`, `ways(1) = 1` (one way to stand still at the bottom, one way at step 1).
+
+```java
+int climbBrute(int n) {
+    if (n < 2) return 1;
+    return climbBrute(n - 1) + climbBrute(n - 2);
+}
+```
+
+For `n = 6`, the call tree **recomputes** the same values many times:
+
+<MemoryVisualization>
+{`climb(6)
+├── climb(5)
+│   ├── climb(4)
+│   │   ├── climb(3)  ← computed here
+│   │   │   ├── climb(2)
+│   │   │   └── climb(1)
+│   │   └── climb(2)  ← climb(2) computed AGAIN
+│   └── climb(3)        ← climb(3) computed AGAIN
+└── climb(4)            ← entire subtree recomputed AGAIN`}
+</MemoryVisualization>
+
+<IterationTrace
+  steps={[
+    {
+      label: "climb(4) — first visit",
+      lines: [
+        "climb(4) = climb(3) + climb(2)",
+        "climb(3) = climb(2) + climb(1) = 2 + 1 = 3",
+        "climb(2) = climb(1) + climb(0) = 1 + 1 = 2",
+        "climb(4) = 3 + 2 = 5",
+      ],
+    },
+    {
+      label: "climb(4) — second visit (wasted work)",
+      lines: [
+        "Same subtree recomputed from climb(5) and climb(6)",
+        "climb(3) and climb(2) run again → exponential blow-up",
+      ],
+    },
+  ]}
+/>
+
+**Time:** O(2^n) — each call splits into two. **Space:** O(n) recursion stack.
+
+This is the signal that DP might help: **overlapping subproblems**.
+
+---
+
+<MentalModel>
+**Remembering sub-answers:** think of DP like a **notebook of solved mini-problems**.
+
+- **Subproblem:** "How many ways to reach step `i`?"
+- **Notebook entry:** `memo[i] = answer for step i`
+- **Rule:** Before recursing, check the notebook. After solving, write the answer.
+
+You are not changing *what* the answer is — you are stopping yourself from doing duplicate homework.
+</MentalModel>
+
+---
+
+## Step 2 — Top-down DP (memoization)
+
+Same recursion, but cache results in an array:
+
+```java
+int climbMemo(int n, int[] memo) {
+    if (n < 2) return 1;
+    if (memo[n] != 0) return memo[n];
+    memo[n] = climbMemo(n - 1, memo) + climbMemo(n - 2, memo);
+    return memo[n];
+}
+```
+
+<VisualExplanation>
+Each index in `memo[]` is a sticky note:
+
+| Step | memo value | Meaning |
+|------|------------|---------|
+| 0 | 1 | 1 way to be at step 0 |
+| 1 | 1 | 1 way to reach step 1 |
+| 2 | 2 | from 1+1 or 2 |
+| 3 | 3 | from step 2 + step 1 |
+| … | … | fill once, reuse forever |
+</VisualExplanation>
+
+---
+
+## Step 3 — Bottom-up DP (tabulation)
+
+Instead of recursion, fill a table from smallest to largest:
+
+<StepWalkthrough>
+1. **State:** `dp[i]` = number of ways to reach step `i`.
+2. **Base:** `dp[0] = 1`, `dp[1] = 1`.
+3. **Transition:** `dp[i] = dp[i - 1] + dp[i - 2]`.
+4. **Order:** loop `i` from 2 to `n` (dependencies already ready).
+5. **Answer:** `dp[n]`.
+</StepWalkthrough>
+
+<Visualizer initial={`class Main {
+    public static int climb(int n) {
+        if (n < 2) return 1;
+        int prev2 = 1, prev1 = 1;
+        for (int i = 2; i <= n; i++) {
+            int curr = prev1 + prev2;
+            prev2 = prev1;
+            prev1 = curr;
+        }
+        return prev1;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(climb(6));  // 13
+    }
+}`} />
+
+Run the visualizer for `n = 6`. Watch `prev2` and `prev1` roll forward — you only need the **last two** answers, so space drops to **O(1)**.
+
+<IterationTrace
+  steps={[
+    { label: "i = 2", lines: ["curr = 1 + 1 = 2", "prev2 = 1, prev1 = 2"] },
+    { label: "i = 3", lines: ["curr = 2 + 1 = 3", "prev2 = 2, prev1 = 3"] },
+    { label: "i = 4", lines: ["curr = 3 + 2 = 5", "prev2 = 3, prev1 = 5"] },
+    { label: "i = 5", lines: ["curr = 5 + 3 = 8", "prev2 = 5, prev1 = 8"] },
+    { label: "i = 6", lines: ["curr = 8 + 5 = 13", "prev2 = 8, prev1 = 13 → answer"] },
+  ]}
+/>
+
+---
+
+## When is a problem DP?
+
+Two checks:
+
+1. **Optimal substructure** — the best answer to the big problem uses best answers to smaller pieces.
+2. **Overlapping subproblems** — the same smaller piece appears many times in a naive recursion tree.
+
+If both are true, write down sub-answers.
+
+<Note title="Top-down vs bottom-up">
+They give the same complexity. Use **top-down** when the recursion is easy to write. Use **bottom-up** when you want tight control over iteration order and space.
+</Note>
+
+<CommonMistakes>
+- **Forgetting base cases** — `dp[0]` and `dp[1]` must be set before the loop.
+- **Wrong meaning of `dp[i]`** — always define in plain English first ("ways to reach step i").
+- **No brute force first** — if you cannot write the recursive formula, the DP transition will feel mysterious.
+- **Wrong iteration order** — fill states only after their dependencies exist.
+</CommonMistakes>
+
+<MiniChallenge>
+Without running code: for Climbing Stairs with `n = 5`, fill `dp[0]` through `dp[5]` by hand. Verify your table matches the visualizer output for `n = 5` (answer: **8**).
+</MiniChallenge>
+
+<LessonRecap>
+- **Brute force recursion** works but repeats sub-answers → slow.
+- **DP = remember sub-answers** in a table or cache.
+- **Recipe:** define state → write transition → set bases → fill in order → return answer.
+- Climbing Stairs: `dp[i] = dp[i-1] + dp[i-2]`.
+</LessonRecap>
+
+<Complexity
+  rows={[
+    { operation: "Climbing stairs (brute recursion)", time: "O(2^n)", space: "O(n)" },
+    { operation: "Climbing stairs (memo / tabulation)", time: "O(n)", space: "O(n)" },
+    { operation: "Climbing stairs (rolling variables)", time: "O(n)", space: "O(1)" },
+    { operation: "House robber (preview)", time: "O(n)", space: "O(1)" },
+    { operation: "Coin change (preview)", time: "O(n · amount)", space: "O(amount)" },
+  ]}
+/>
+
+<Quiz
+  question="What is the main reason brute-force Climbing Stairs is slow?"
+  options={[
+    "Java recursion is always slow",
+    "The same subproblems are solved many times",
+    "We use too much memory",
+    "The formula dp[i] = dp[i-1] + dp[i-2] is wrong"
+  ]}
+  answer={1}
+  hint="Draw the recursion tree for n = 5 and count how often climb(3) appears."
+/>
+
+<Practice
+  problems={[
+    { n: 1, name: "Climbing Stairs", slug: "climbing-stairs", difficulty: "Easy", list: "NC 150" },
+    { n: 2, name: "Min Cost Climbing Stairs", slug: "min-cost-climbing-stairs", difficulty: "Easy", list: "NC 150" },
+    { n: 3, name: "House Robber", slug: "house-robber", difficulty: "Medium", list: "NC 150" },
+    { n: 4, name: "House Robber II", slug: "house-robber-ii", difficulty: "Medium", list: "NC 150" },
+    { n: 5, name: "Coin Change", slug: "coin-change", difficulty: "Medium", list: "NC 150" },
+    { n: 6, name: "Longest Palindromic Substring", slug: "longest-palindromic-substring", difficulty: "Medium", list: "NC 150" },
+  ]}
+/>

@@ -1,0 +1,154 @@
+---
+title: Solutions
+description: Optimal Java solutions for every problem wired in this chapter.
+chapter: 01-foundations
+slug: solutions
+---
+
+# Foundations — Solutions
+
+Every problem from this chapter's **Practice (NeetCode)** lists with the most reliable optimal Java solution and its time / space complexity.
+
+> Problems that primarily showcase another technique (e.g., `Two Sum`, `Contains Duplicate`) are solved in detail in **Chapter 5: Hashing → Solutions**. The links below jump straight there.
+
+## Java Refresher
+
+<Solution n={1} name="Contains Duplicate" slug="contains-duplicate" difficulty="Easy" time="O(n)" space="O(n)" list="NC 150" idea="HashSet — see Hashing → Solutions for full code.">
+
+```java
+boolean containsDuplicate(int[] nums) {
+    Set<Integer> seen = new HashSet<>();
+    for (int x : nums) if (!seen.add(x)) return true;
+    return false;
+}
+```
+</Solution>
+
+<Solution n={2} name="Valid Anagram" slug="valid-anagram" difficulty="Easy" time="O(n)" space="O(1)" list="NC 150" idea="Count letter frequencies in a fixed 26-int array.">
+
+```java
+boolean isAnagram(String s, String t) {
+    if (s.length() != t.length()) return false;
+    int[] cnt = new int[26];
+    for (int i = 0; i < s.length(); i++) {
+        cnt[s.charAt(i) - 'a']++;
+        cnt[t.charAt(i) - 'a']--;
+    }
+    for (int c : cnt) if (c != 0) return false;
+    return true;
+}
+```
+</Solution>
+
+<Solution n={3} name="Two Sum" slug="two-sum" difficulty="Easy" time="O(n)" space="O(n)" list="Blind 75" idea="Map value → index; look up complement once.">
+
+```java
+int[] twoSum(int[] nums, int target) {
+    Map<Integer, Integer> seen = new HashMap<>();
+    for (int i = 0; i < nums.length; i++) {
+        Integer j = seen.get(target - nums[i]);
+        if (j != null) return new int[]{j, i};
+        seen.put(nums[i], i);
+    }
+    return new int[]{-1, -1};
+}
+```
+</Solution>
+
+<Solution n={4} name="Group Anagrams" slug="group-anagrams" difficulty="Medium" time="O(n · L)" space="O(n · L)" list="NC 150" idea="26-int count signature as the key — beats sorting.">
+
+```java
+List<List<String>> groupAnagrams(String[] strs) {
+    Map<String, List<String>> map = new HashMap<>();
+    for (String s : strs) {
+        int[] cnt = new int[26];
+        for (char c : s.toCharArray()) cnt[c - 'a']++;
+        String key = Arrays.toString(cnt);
+        map.computeIfAbsent(key, k -> new ArrayList<>()).add(s);
+    }
+    return new ArrayList<>(map.values());
+}
+```
+</Solution>
+
+## Recursion
+
+<Solution n={5} name="Reverse Linked List" slug="reverse-linked-list" difficulty="Easy" time="O(n)" space="O(1)" list="NC 150" idea="Three-pointer rewire. See Linked Lists → Solutions for the full walkthrough.">
+
+```java
+ListNode reverseList(ListNode head) {
+    ListNode prev = null, curr = head;
+    while (curr != null) {
+        ListNode next = curr.next;
+        curr.next = prev;
+        prev = curr;
+        curr = next;
+    }
+    return prev;
+}
+```
+</Solution>
+
+<Solution n={6} name="Fibonacci Number" slug="fibonacci-number" difficulty="Easy" time="O(n)" space="O(1)" idea="Rolling pair instead of memoization.">
+
+```java
+int fib(int n) {
+    if (n < 2) return n;
+    int a = 0, b = 1;
+    for (int i = 2; i <= n; i++) {
+        int c = a + b;
+        a = b;
+        b = c;
+    }
+    return b;
+}
+```
+</Solution>
+
+<Solution n={7} name="Pow(x, n)" slug="powx-n" difficulty="Medium" time="O(log n)" space="O(1)" list="NC 150" idea="Fast exponentiation — square and halve.">
+
+```java
+double myPow(double x, int n) {
+    long N = n;
+    if (N < 0) { x = 1 / x; N = -N; }
+    double ans = 1.0;
+    while (N > 0) {
+        if ((N & 1) == 1) ans *= x;
+        x *= x;
+        N >>= 1;
+    }
+    return ans;
+}
+```
+</Solution>
+
+<Solution n={8} name="Climbing Stairs" slug="climbing-stairs" difficulty="Easy" time="O(n)" space="O(1)" list="NC 150" idea="Fibonacci-style rolling DP. Full breakdown in DP → Solutions.">
+
+```java
+int climbStairs(int n) {
+    int a = 1, b = 1;
+    for (int i = 2; i <= n; i++) {
+        int c = a + b;
+        a = b;
+        b = c;
+    }
+    return b;
+}
+```
+</Solution>
+
+<Solution n={9} name="Generate Parentheses" slug="generate-parentheses" difficulty="Medium" time="O(C(n))" space="O(n)" list="NC 150" idea="Backtrack while open ≤ n and close ≤ open. C(n) is the n-th Catalan number.">
+
+```java
+List<String> generateParenthesis(int n) {
+    List<String> ans = new ArrayList<>();
+    bt(new StringBuilder(), 0, 0, n, ans);
+    return ans;
+}
+void bt(StringBuilder cur, int open, int close, int n, List<String> ans) {
+    if (cur.length() == 2 * n) { ans.add(cur.toString()); return; }
+    if (open < n) { cur.append('('); bt(cur, open + 1, close, n, ans); cur.deleteCharAt(cur.length() - 1); }
+    if (close < open) { cur.append(')'); bt(cur, open, close + 1, n, ans); cur.deleteCharAt(cur.length() - 1); }
+}
+```
+</Solution>

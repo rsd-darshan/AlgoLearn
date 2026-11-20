@@ -1,0 +1,227 @@
+---
+title: Big-O Notation
+description: Upper bounds, growth rates, and how to reason about algorithm cost.
+chapter: 01-foundations
+slug: big-o
+---
+
+# Big-O Notation — How Work Grows When Data Grows
+
+<LessonObjective>
+
+By the end of this lesson you will be able to:
+
+- Explain Big-O in plain English (not in seconds, but in **steps**)
+- Compare O(1), O(n), O(log n), and O(n²) with real examples
+- Read a loop in Java and name its time cost
+- Know why brute force nested loops are a starting point, not the finish line
+
+</LessonObjective>
+
+<BeginnerIntuition>
+
+Imagine you must find a name in a phone book.
+
+- **Slow way:** read every page from the start until you find the name. If the book doubles in size, you might read **twice as many** pages. That growth is **linear** — we write **O(n)**.
+- **Faster way:** open the middle; if the name is later in the alphabet, throw away the first half. Each step cuts the book in half. That is **O(log n)**.
+
+Big-O answers one question:
+
+> **When the input gets bigger, how much does the work grow?**
+
+It does **not** measure milliseconds on your laptop. Two computers run at different speeds. Big-O counts **ideas**: comparisons, loop trips, memory slots.
+
+</BeginnerIntuition>
+
+## The problem we are solving
+
+You wrote code that works on 10 items. Will it still be okay on 10,000,000?
+
+Without a language for growth, you only guess. Big-O gives a **fair comparison** between approaches.
+
+---
+
+<VisualExplanation>
+
+**O(1) — constant**  
+Work stays flat. Reading `arr[7]` is one step whether the array has 10 or 10 million slots.
+
+**O(n) — linear**  
+One full pass. Double the array → about double the work.
+
+**O(log n) — logarithmic**  
+Halve the problem each step. Double the array → only **one extra** halving step.
+
+**O(n²) — quadratic**  
+Nested loops over n. Double the array → **four times** the inner work.
+
+</VisualExplanation>
+
+<MentalModel>
+
+Think of **n** as “how many items we feed the algorithm.”
+
+| Big-O | Picture |
+|-------|---------|
+| O(1) | One hop |
+| O(n) | Walk the whole line once |
+| O(log n) | Halve the line repeatedly |
+| O(n²) | Every person shakes hands with every other person |
+
+We ignore constants: O(2n) and O(100n) are both **O(n)** because 2 and 100 do not change the *shape* of growth.
+
+</MentalModel>
+
+## Basic syntax — reading loops
+
+```java
+// O(1) — no loop over n
+int x = arr[0];
+
+// O(n) — one loop, visits each element once
+for (int v : arr) {
+    sum += v;
+}
+
+// O(n²) — outer and inner both up to n
+for (int i = 0; i < n; i++) {
+    for (int j = 0; j < n; j++) {
+        count++;
+    }
+}
+```
+
+**Three-step recipe**
+
+1. Find **n** (usually `arr.length`).
+2. Count nested loops that scale with n.
+3. Keep the **biggest** term only.
+
+<StepWalkthrough>
+
+**Goal:** Count how many times the inner line runs for `n = 4`.
+
+```java
+int n = 4;
+int count = 0;
+for (int i = 0; i < n; i++) {
+    for (int j = 0; j < n; j++) {
+        count++;
+    }
+}
+```
+
+<IterationTrace
+  steps={[
+    { label: "i = 0", lines: ["j runs 0,1,2,3 → 4 times", "count += 4"] },
+    { label: "i = 1", lines: ["j runs 4 more times", "count = 8"] },
+    { label: "i = 2", lines: ["count = 12"] },
+    { label: "i = 3", lines: ["count = 16"] },
+    { label: "Done", lines: ["16 = n × n = n²", "Time: O(n²)"] },
+  ]}
+/>
+
+</StepWalkthrough>
+
+<Visualizer initial={`class Main {
+    public static void main(String[] args) {
+        int n = 4;
+        int count = 0;
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                count++;
+            }
+        }
+        System.out.println(count);
+    }
+}`} />
+
+<MemoryVisualization>
+{`Rough operation counts (not exact seconds):
+
+  n      O(n)     O(n²)
+  10     10       100
+  1000   1000     1,000,000
+
+At large n, O(n²) dominates — that is why we optimize nested loops.`}
+</MemoryVisualization>
+
+<Complexity
+  title="Common operations"
+  rows={[
+    { operation: "Access arr[i]", time: "O(1)", space: "O(1)" },
+    { operation: "Linear scan", time: "O(n)", space: "O(1)" },
+    { operation: "Nested loops (0..n twice)", time: "O(n²)", space: "O(1)" },
+    { operation: "Binary search", time: "O(log n)", space: "O(1)" },
+    { operation: "Merge sort", time: "O(n log n)", space: "O(n)" },
+  ]}
+/>
+
+## Practice examples — brute force first
+
+**Problem:** Is there a duplicate in an array?
+
+**Brute force:** compare every pair — O(n²).
+
+```java
+boolean brute(int[] nums) {
+    for (int i = 0; i < nums.length; i++)
+        for (int j = i + 1; j < nums.length; j++)
+            if (nums[i] == nums[j]) return true;
+    return false;
+}
+```
+
+**Better:** `HashSet` while scanning — O(n) time, O(n) space.
+
+Understand the slow version first. Then you feel **why** the fast version matters.
+
+<CommonMistakes>
+
+- **Treating Big-O as seconds** — it is step growth, not clock time.
+- **Keeping constants** — O(2n) is still O(n).
+- **Ignoring hidden loops** — `Arrays.sort` inside your loop is not O(1).
+- **Confusing best and worst case** — say which one you mean.
+
+</CommonMistakes>
+
+<MiniChallenge>
+
+What is the time complexity of this loop?
+
+```java
+for (int i = 1; i < n; i *= 2) {
+    System.out.println(i);
+}
+```
+
+<RevealAnswer title="Answer">
+O(log n) — i doubles each time, so only about log₂(n) iterations.
+</RevealAnswer>
+</MiniChallenge>
+
+<LessonRecap>
+
+- Big-O describes **growth** as input size grows.
+- **O(1) &lt; O(log n) &lt; O(n) &lt; O(n²)** for large n.
+- Count loops; nested loops over n often mean **O(n²)**.
+- Start with brute force, then optimize when growth hurts.
+
+</LessonRecap>
+
+<Quiz
+  question="Binary search on a sorted array of size n has time complexity:"
+  options={["O(1)", "O(log n)", "O(n)", "O(n²)"]}
+  answer={1}
+  hint="Each step removes half the remaining elements."
+/>
+
+<Practice
+  title="Warm-up problems (NeetCode)"
+  problems={[
+    { n: 1, name: "Contains Duplicate", slug: "contains-duplicate", difficulty: "Easy", list: "NC 150" },
+    { n: 2, name: "Two Sum", slug: "two-sum", difficulty: "Easy", list: "Blind 75" },
+    { n: 3, name: "Valid Anagram", slug: "valid-anagram", difficulty: "Easy", list: "NC 150" },
+    { n: 4, name: "Best Time to Buy and Sell Stock", slug: "best-time-to-buy-and-sell-stock", difficulty: "Easy", list: "Blind 75" },
+  ]}
+/>

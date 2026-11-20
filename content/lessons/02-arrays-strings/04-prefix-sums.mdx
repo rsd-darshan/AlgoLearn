@@ -1,0 +1,281 @@
+---
+title: Prefix Sums
+description: Range queries and subarray sums in O(1).
+chapter: 02-arrays-strings
+slug: prefix-sums
+---
+
+# Prefix Sums
+
+<LessonObjective>
+
+By the end of this lesson you will be able to:
+
+- Picture **prefix sums** as a **running total bar** under an array
+- Build a `pre` table in one pass so any range sum becomes one subtraction
+- Answer “sum from index `l` to `r`” without re-adding the same numbers
+- Compare brute force (add every time) with prefix sums (prepare once, query fast)
+
+</LessonObjective>
+
+<BeginnerIntuition>
+
+You are tallying donations on a chart. After each person gives, you write the **running total so far** on a bar below them:
+
+```
+Person:     3    1    4    1    5
+Running:    3    4    8    9   14
+            ↑    ↑    ↑    ↑    ↑
+         after after after after after
+          1st   2nd   3rd   4th   5th
+```
+
+That row of running totals is a **prefix sum** array.
+
+Why does this exist? People ask range questions all the time: *“How much was given from person 2 through person 4?”* Without prefix sums, you add those numbers every time someone asks. With prefix sums, you **prepare once**, then each answer is **one subtraction** — like reading two marks on the running-total bar and subtracting.
+
+</BeginnerIntuition>
+
+## The problem we are solving
+
+**Problem:** You have `nums = {3, 1, 4, 1, 5}` and many questions like:
+
+- Sum from index **0** to **2** → `3 + 1 + 4 = 8`
+- Sum from index **1** to **3** → `1 + 4 + 1 = 6`
+- Sum from index **2** to **4** → `4 + 1 + 5 = 10`
+
+If the array is **long** and questions are **many**, re-adding each range every time is slow. Prefix sums fix that.
+
+<VisualExplanation>
+
+We store running totals in **`pre`**, with one extra slot at the front set to **0** (the total before any elements):
+
+```
+Index i:        0   1   2   3   4
+nums[i]:        3   1   4   1   5
+
+pre index:    0   1   2   3   4   5
+pre value:    0   3   4   8   9  14
+              ↑
+           "total before any elements"
+```
+
+Meaning: **`pre[i]`** = sum of all elements **before** index `i` (not including `nums[i]`).
+
+- `pre[1] = 3` → sum before index 1 = only `nums[0]`
+- `pre[4] = 9` → sum before index 4 = `nums[0] + nums[1] + nums[2] + nums[3]`
+
+**Range sum from `l` to `r` (both inclusive):**
+
+```
+sum(l..r) = pre[r + 1] - pre[l]
+```
+
+Example: sum from index 1 to 3 → `pre[4] - pre[1] = 9 - 3 = 6`.
+
+</VisualExplanation>
+
+<MentalModel>
+
+**Prefix sum = running total bar + one subtraction trick**
+
+| Piece | Meaning |
+|-------|---------|
+| `pre.length = nums.length + 1` | extra slot so index 0 works cleanly |
+| `pre[0] = 0` | total before the array starts |
+| `pre[i + 1] = pre[i] + nums[i]` | add the next locker to the running total |
+| `pre[r + 1] - pre[l]` | everything from `l` through `r` |
+
+Think: **`pre[r + 1]`** is the total through index `r`. Subtract **`pre[l]`** (everything before `l`) to leave only `l` through `r`.
+
+</MentalModel>
+
+## Basic syntax (small code snippets first)
+
+**Build the running total bar:**
+
+```java
+int[] pre = new int[nums.length + 1];
+pre[0] = 0;
+for (int i = 0; i < nums.length; i++) {
+    pre[i + 1] = pre[i] + nums[i];
+}
+```
+
+**Answer one range query:**
+
+```java
+int rangeSum(int l, int r) {
+    return pre[r + 1] - pre[l];
+}
+```
+
+**What each part does:**
+
+- **`pre[i]`** — running total **before** index `i`
+- **`pre[i + 1]`** — running total **through** index `i` (includes `nums[i]`)
+- **`l` and `r`** — first and last index in the question (both included)
+
+<StepWalkthrough>
+
+Example: `nums = {3, 1, 4, 1, 5, 9, 2, 6}`
+
+```java
+int[] nums = {3, 1, 4, 1, 5, 9, 2, 6};
+int[] pre = new int[nums.length + 1];
+for (int i = 0; i < nums.length; i++) {
+    pre[i + 1] = pre[i] + nums[i];
+}
+int sumOf1to4 = pre[5] - pre[1];
+System.out.println(sumOf1to4);   // 1 + 4 + 1 + 5 = 11
+```
+
+<IterationTrace
+  steps={[
+    { label: "Start", lines: ["pre[0] = 0", "i will go 0, 1, 2, …, 7"] },
+    { label: "i = 0", lines: ["pre[1] = pre[0] + nums[0] = 0 + 3 = 3"] },
+    { label: "i = 1", lines: ["pre[2] = pre[1] + nums[1] = 3 + 1 = 4"] },
+    { label: "i = 2", lines: ["pre[3] = pre[2] + nums[2] = 4 + 4 = 8"] },
+    { label: "i = 3", lines: ["pre[4] = pre[3] + nums[3] = 8 + 1 = 9"] },
+    { label: "i = 4", lines: ["pre[5] = pre[4] + nums[4] = 9 + 5 = 14"] },
+    { label: "i = 5", lines: ["pre[6] = pre[5] + nums[5] = 14 + 9 = 23"] },
+    { label: "i = 6", lines: ["pre[7] = pre[6] + nums[6] = 23 + 2 = 25"] },
+    { label: "i = 7", lines: ["pre[8] = pre[7] + nums[7] = 25 + 6 = 31"] },
+    {
+      label: "Query sum from index 1 to 4",
+      lines: [
+        "sum = pre[5] - pre[1] = 14 - 3 = 11",
+        "Check: nums[1]+nums[2]+nums[3]+nums[4] = 1+4+1+5 = 11 ✓",
+      ],
+    },
+  ]}
+/>
+
+</StepWalkthrough>
+
+<MemoryVisualization>
+
+After building `pre` for `{3, 1, 4, 1, 5}`:
+
+```
+nums:  [ 3 |  1 |  4 |  1 |  5 ]
+        idx0  1    2    3    4
+
+pre:   [ 0 |  3 |  4 |  8 |  9 | 14 ]
+        ^    ^    ^    ^    ^    ^
+       pre0 pre1 pre2 pre3 pre4 pre5
+
+Query l=1, r=3 (values 1, 4, 1):
+  pre[4] - pre[1] = 9 - 3 = 6
+
+Visual on the bar:
+  |---- pre[4]=9 ----|
+  |-- pre[1]=3 --|
+  subtract → middle piece = 6
+```
+
+</MemoryVisualization>
+
+<Visualizer initial={`class Main {
+    public static void main(String[] args) {
+        int[] nums = {3, 1, 4, 1, 5, 9, 2, 6};
+        int[] pre = new int[nums.length + 1];
+        for (int i = 0; i < nums.length; i++) {
+            pre[i + 1] = pre[i] + nums[i];
+        }
+        int sumOf1to4 = pre[5] - pre[1];
+        System.out.println(sumOf1to4);
+    }
+}`} />
+
+Step through the build loop and confirm each `pre[i + 1]` equals the previous bar height plus the next `nums[i]`.
+
+<CommonMistakes>
+
+- **Off-by-one on the formula** — inclusive range `[l, r]` uses **`pre[r + 1] - pre[l]`**, not `pre[r] - pre[l]`.
+- **Forgetting `pre[0] = 0`** — without it, ranges starting at index 0 need special-case code.
+- **Using stale prefix arrays after the data changes** — if values in `nums` update often, rebuild `pre` (**O(n)**) or use a different structure.
+- **Integer overflow** — when sums get large, store `pre` in `long[]` instead of `int[]`.
+
+</CommonMistakes>
+
+## Practice examples (brute force FIRST then optimize)
+
+**Problem:** Answer many “sum from `l` to `r`” queries on the same array.
+
+### Brute force first (add every query from scratch)
+
+```java
+int rangeSumBrute(int[] nums, int l, int r) {
+    int total = 0;
+    for (int i = l; i <= r; i++) {
+        total += nums[i];
+    }
+    return total;
+}
+```
+
+- **`i`** walks every index in the question
+- One query costs **O(r - l + 1)** time
+- **Q** queries can cost **O(Q × n)** in the worst case — fine for tiny inputs, slow for many questions
+
+### Optimized: prefix sums
+
+- Build **`pre` once** in **O(n)** time and **O(n)** space
+- Each query after that: **`pre[r + 1] - pre[l]`** in **O(1)** time
+
+**When prefix sums shine:** the array stays **fixed** while you answer **many** range sum questions.
+
+**When they do not:** the array **changes** after every query — rebuilding each time may be too slow (advanced structures like segment trees help there).
+
+**Bonus pattern — count subarrays with sum exactly `k`:** walk the array while keeping a running prefix total and a HashMap of how often each prefix value appeared. That builds on the same running-total idea; we will use it in harder practice problems.
+
+<Complexity
+  rows={[
+    { operation: "One range sum (brute force)", time: "O(n)", space: "O(1)" },
+    { operation: "Build prefix array", time: "O(n)", space: "O(n)" },
+    { operation: "One range sum (after pre built)", time: "O(1)", space: "O(1)" },
+    { operation: "Q queries (brute force each)", time: "O(Q × n)", space: "O(1)" },
+    { operation: "Q queries (with prefix sums)", time: "O(n + Q)", space: "O(n)" },
+  ]}
+/>
+
+<Quiz
+  question="After building pre in O(n), what is the time for one range sum query pre[r + 1] - pre[l]?"
+  options={["O(1)", "O(log n)", "O(n)", "O(n²)"]}
+  answer={0}
+  hint="You already stored the running totals. The query is one subtraction."
+/>
+
+<MiniChallenge>
+
+`nums = {2, 5, 1, 8}`, build `pre` by hand.
+
+1. Write every value `pre[0]` through `pre[4]`.
+2. Use the formula to find the sum from index **0** to **2**.
+
+Answers: `pre = {0, 2, 7, 8, 16}`. Sum index 0..2 = `pre[3] - pre[0] = 8 - 0 = 8` (= `2 + 5 + 1`).
+
+</MiniChallenge>
+
+<LessonRecap>
+
+- **Prefix sums** store running totals so range questions become one subtraction.
+- Use **`pre.length = nums.length + 1`** with **`pre[0] = 0`**.
+- Build with **`pre[i + 1] = pre[i] + nums[i]`** in one **O(n)** pass.
+- Inclusive range **`[l, r]`** sum = **`pre[r + 1] - pre[l]`** in **O(1)** time.
+- **Brute force** re-adds on every question; **prefix sums** pay setup cost once, then answer fast.
+- Best when the array is **static** and queries are **many**.
+
+</LessonRecap>
+
+<Practice
+  problems={[
+    { n: 1, name: "Running Sum of 1d Array", slug: "running-sum-of-1d-array", difficulty: "Easy" },
+    { n: 2, name: "Subarray Sum Equals K", slug: "subarray-sum-equals-k", difficulty: "Medium" },
+    { n: 3, name: "Range Sum Query - Immutable", slug: "range-sum-query-immutable", difficulty: "Easy" },
+    { n: 4, name: "Range Sum Query 2D - Immutable", slug: "range-sum-query-2d-immutable", difficulty: "Medium" },
+    { n: 5, name: "Product of Array Except Self", slug: "product-of-array-except-self", difficulty: "Medium", list: "NC 150" },
+    { n: 6, name: "Continuous Subarray Sum", slug: "continuous-subarray-sum", difficulty: "Medium" },
+  ]}
+/>

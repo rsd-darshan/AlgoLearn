@@ -1,0 +1,295 @@
+---
+title: Tree Traversals
+description: Preorder, inorder, postorder — recursive and iterative.
+chapter: 06-trees
+slug: traversals
+---
+
+# Tree Traversals
+
+<LessonObjective>
+
+By the end of this lesson you will:
+
+- Name four ways to walk a tree: **preorder, inorder, postorder** (depth-first) and **level-order** (breadth-first)
+- Trace each order on a small family tree by hand before writing code
+- Implement recursive DFS and iterative inorder with a **stack**
+- Implement level-order BFS with a **queue** and snapshot `size` per level
+- Match the right traversal to the right problem (sorted BST → inorder, layers → BFS)
+
+</LessonObjective>
+
+<BeginnerIntuition>
+
+A traversal is a **visit order** — the sequence in which you "read" each node's value. Picture standing at the root of a family tree:
+
+- **Preorder** — announce yourself, then explore left branch, then right
+- **Inorder** — explore left, announce yourself, explore right (for a BST this prints **sorted** values)
+- **Postorder** — explore both children first, then announce yourself (useful when children must be handled before parent)
+- **Level-order** — read generation by generation, left to right (like a family reunion photo by row)
+
+</BeginnerIntuition>
+
+<VisualExplanation>
+
+Same tree for every example:
+
+```
+        1
+       / \
+      2   3
+     / \
+    4   5
+```
+
+| Order | Visit sequence | Mnemonic |
+|-------|----------------|----------|
+| Preorder | 1, 2, 4, 5, 3 | **Root** before children |
+| Inorder | 4, 2, 5, 1, 3 | Left, **root**, right |
+| Postorder | 4, 5, 2, 3, 1 | **Root** after children |
+| Level-order | 1 → 2, 3 → 4, 5 | By depth, left to right |
+
+</VisualExplanation>
+
+<MentalModel>
+
+**DFS = go deep along one branch before backing up** — use the call stack (recursion) or an explicit stack.  
+**BFS = finish an entire row before going deeper** — use a queue. On graphs, BFS spreads like **ripples in water**; on trees, level-order is that same ripple-by-layer idea.
+
+</MentalModel>
+
+---
+
+## Brute force: preorder by hand
+
+Rule: print node, then left subtree, then right subtree.
+
+1. Print **1**
+2. Go left → print **2**
+3. Go left → print **4**, back, print **5**
+4. Go right from 1 → print **3**
+
+**Preorder: `1 2 4 5 3`**
+
+Do the same exercise for inorder and postorder before looking at code — the table above should match your paper trace.
+
+---
+
+## Recursive DFS (all three orders in one walk)
+
+<Visualizer initial={`import java.util.*;
+
+class TreeNode {
+    int val;
+    TreeNode left, right;
+    TreeNode(int v) { val = v; }
+}
+
+class Main {
+    static StringBuilder pre = new StringBuilder();
+    static StringBuilder in = new StringBuilder();
+    static StringBuilder post = new StringBuilder();
+
+    public static void dfs(TreeNode node) {
+        if (node == null) return;
+        pre.append(node.val).append(' ');
+        dfs(node.left);
+        in.append(node.val).append(' ');
+        dfs(node.right);
+        post.append(node.val).append(' ');
+    }
+
+    public static void main(String[] args) {
+        TreeNode root = new TreeNode(1);
+        root.left = new TreeNode(2);
+        root.right = new TreeNode(3);
+        root.left.left = new TreeNode(4);
+        root.left.right = new TreeNode(5);
+        dfs(root);
+        System.out.println("pre:  " + pre.toString().trim());
+        System.out.println("in:   " + in.toString().trim());
+        System.out.println("post: " + post.toString().trim());
+    }
+}`} />
+
+<MemoryVisualization>
+
+{`Call stack during dfs(1) — frames push on the way down:
+
+  dfs(1)  waiting for dfs(2) ...
+    dfs(2)  waiting for dfs(4) ...
+      dfs(4)  base: both null, return
+    dfs(2)  continues, then dfs(5) ...
+  dfs(1)  then dfs(3) ...
+
+Each frame holds: node reference, return line, local variables.
+Max simultaneous frames = height + 1 → O(h) space.`}
+
+</MemoryVisualization>
+
+<StepWalkthrough>
+
+**Inorder on the example tree (sorted read for BSTs later)**
+
+1. `dfs(1)` → go left to `2` before printing `1`
+2. `dfs(2)` → go left to `4` first → print **4**
+3. Back at `2` → print **2**
+4. Right of `2` → print **5**
+5. Back at `1` → print **1**, then right subtree → print **3**
+
+Result: `4 2 5 1 3`
+
+</StepWalkthrough>
+
+---
+
+## Iterative inorder (when recursion depth is scary)
+
+Simulate "go left as far as possible, pop, print, go right once."
+
+```java
+List<Integer> inorder(TreeNode root) {
+    List<Integer> ans = new ArrayList<>();
+    Deque<TreeNode> stack = new ArrayDeque<>();
+    TreeNode cur = root;
+    while (cur != null || !stack.isEmpty()) {
+        while (cur != null) {
+            stack.push(cur);
+            cur = cur.left;
+        }
+        cur = stack.pop();
+        ans.add(cur.val);
+        cur = cur.right;
+    }
+    return ans;
+}
+```
+
+<IterationTrace
+  steps={[
+    {
+      label: "Start",
+      lines: ["cur = 1", "stack = []", "ans = []"],
+    },
+    {
+      label: "Push left spine",
+      lines: ["push 1, 2, 4", "cur = null", "stack bottom→top: 1, 2, 4"],
+    },
+    {
+      label: "First pop",
+      lines: ["pop 4 → ans = [4]", "cur = 4.right = null"],
+    },
+    {
+      label: "Pop 2",
+      lines: ["pop 2 → ans = [4, 2]", "cur = 5", "push 5", "pop 5 → ans = [4, 2, 5]"],
+    },
+    {
+      label: "Finish",
+      lines: ["pop 1 → ans = [4, 2, 5, 1]", "cur = 3 → ans ends [4, 2, 5, 1, 3]"],
+    },
+  ]}
+/>
+
+---
+
+## Level-order BFS (queue + level size)
+
+```java
+List<List<Integer>> levelOrder(TreeNode root) {
+    List<List<Integer>> ans = new ArrayList<>();
+    if (root == null) return ans;
+    Queue<TreeNode> q = new ArrayDeque<>();
+    q.offer(root);
+    while (!q.isEmpty()) {
+        int size = q.size();              // snapshot — nodes in this level only
+        List<Integer> level = new ArrayList<>();
+        for (int i = 0; i < size; i++) {
+            TreeNode n = q.poll();
+            level.add(n.val);
+            if (n.left != null) q.offer(n.left);
+            if (n.right != null) q.offer(n.right);
+        }
+        ans.add(level);
+    }
+    return ans;
+}
+```
+
+<IterationTrace
+  steps={[
+    {
+      label: "Initial",
+      lines: ["queue = [1]", "ans = []"],
+    },
+    {
+      label: "Level 0 (size=1)",
+      lines: ["poll 1 → level [1]", "enqueue 2, 3", "queue = [2, 3]", "ans = [[1]]"],
+    },
+    {
+      label: "Level 1 (size=2)",
+      lines: ["poll 2 → [2], poll 3 → [2,3]", "enqueue 4, 5", "ans = [[1], [2,3]]"],
+    },
+    {
+      label: "Level 2 (size=2)",
+      lines: ["poll 4, 5 → [4,5]", "queue empty", "ans = [[1], [2,3], [4,5]]"],
+    },
+  ]}
+/>
+
+<Complexity
+  rows={[
+    { operation: "DFS (any order)", time: "O(n)", space: "O(h)" },
+    { operation: "Iterative inorder", time: "O(n)", space: "O(h)" },
+    { operation: "BFS / level-order", time: "O(n)", space: "O(w)", notes: "w = max width of tree" },
+    { operation: "Inorder of BST", time: "O(n)", space: "O(n)", notes: "Output list" },
+    { operation: "Rebuild from pre + inorder", time: "O(n)", space: "O(n)" },
+  ]}
+/>
+
+<CommonMistakes>
+
+- **BFS without capturing `size`** — if you only check `!q.isEmpty()`, you mix nodes from different levels in one list
+- **Stack vs queue** — DFS → stack or recursion; BFS → queue
+- **Marking visited on trees** — usually unnecessary (no cycles); graphs need a `visited` set
+- **Iterative postorder** — harder than inorder; learn recursive postorder first, then two-stack tricks if needed
+
+</CommonMistakes>
+
+<MiniChallenge>
+
+For tree `root=8, left=3 (left=1, right=6), right=10 (right=14)`, write preorder and level-order on paper before running code.
+
+<RevealAnswer title="Answers">
+Preorder: `8 3 1 6 10 14`  
+Level-order: `8` / `3 10` / `1 6 14`
+</RevealAnswer>
+
+</MiniChallenge>
+
+<Quiz
+  question="Which traversal prints a BST's keys in sorted order?"
+  options={["Preorder", "Inorder", "Postorder", "Level-order"]}
+  answer={1}
+  hint="Left subtree values are smaller; visit left before the node."
+/>
+
+<LessonRecap>
+
+- Four visit orders — know **when** the root's value is recorded
+- Recursive DFS is short; **stack depth = tree height**
+- Iterative inorder: **push left spine, pop, go right**
+- Level-order: **queue + `size` snapshot** per generation
+- BST + inorder → **sorted output** (preview for the next lesson)
+
+</LessonRecap>
+
+<Practice
+  problems={[
+    { n: 1, name: "Binary Tree Inorder Traversal", slug: "binary-tree-inorder-traversal", difficulty: "Easy" },
+    { n: 2, name: "Binary Tree Level Order Traversal", slug: "binary-tree-level-order-traversal", difficulty: "Medium", list: "NC 150" },
+    { n: 3, name: "Binary Tree Right Side View", slug: "binary-tree-right-side-view", difficulty: "Medium", list: "NC 150" },
+    { n: 4, name: "Count Good Nodes in Binary Tree", slug: "count-good-nodes-in-binary-tree", difficulty: "Medium", list: "NC 150" },
+    { n: 5, name: "Construct Binary Tree from Preorder and Inorder Traversal", slug: "construct-binary-tree-from-preorder-and-inorder-traversal", difficulty: "Medium", list: "NC 150" },
+    { n: 6, name: "Binary Tree Maximum Path Sum", slug: "binary-tree-maximum-path-sum", difficulty: "Hard", list: "NC 150" },
+  ]}
+/>

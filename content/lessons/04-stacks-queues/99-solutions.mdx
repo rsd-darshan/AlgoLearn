@@ -1,0 +1,241 @@
+---
+title: Solutions
+description: Optimal Java solutions for every problem wired in this chapter.
+chapter: 04-stacks-queues
+slug: solutions
+---
+
+# Stacks & Queues — Solutions
+
+## Stack ADT
+
+<Solution n={1} name="Valid Parentheses" slug="valid-parentheses" difficulty="Easy" time="O(n)" space="O(n)" list="NC 150" idea="Push openers; on a closer, pop and check it matches.">
+
+```java
+boolean isValid(String s) {
+    Deque<Character> st = new ArrayDeque<>();
+    for (char c : s.toCharArray()) {
+        if (c == '(' || c == '[' || c == '{') st.push(c);
+        else {
+            if (st.isEmpty()) return false;
+            char top = st.pop();
+            if (c == ')' && top != '(') return false;
+            if (c == ']' && top != '[') return false;
+            if (c == '}' && top != '{') return false;
+        }
+    }
+    return st.isEmpty();
+}
+```
+</Solution>
+
+<Solution n={2} name="Min Stack" slug="min-stack" difficulty="Medium" time="O(1) per op" space="O(n)" list="NC 150" idea="Each entry stores (value, min-so-far).">
+
+```java
+class MinStack {
+    Deque<int[]> st = new ArrayDeque<>();
+    public void push(int x) {
+        int min = st.isEmpty() ? x : Math.min(x, st.peek()[1]);
+        st.push(new int[]{x, min});
+    }
+    public void pop()    { st.pop(); }
+    public int top()     { return st.peek()[0]; }
+    public int getMin()  { return st.peek()[1]; }
+}
+```
+</Solution>
+
+<Solution n={3} name="Evaluate Reverse Polish Notation" slug="evaluate-reverse-polish-notation" difficulty="Medium" time="O(n)" space="O(n)" list="NC 150" idea="Push operands; on an operator, pop two and push the result.">
+
+```java
+int evalRPN(String[] tokens) {
+    Deque<Integer> st = new ArrayDeque<>();
+    for (String t : tokens) {
+        if ("+-*/".contains(t)) {
+            int b = st.pop(), a = st.pop();
+            switch (t) {
+                case "+" -> st.push(a + b);
+                case "-" -> st.push(a - b);
+                case "*" -> st.push(a * b);
+                case "/" -> st.push(a / b);
+            }
+        } else st.push(Integer.parseInt(t));
+    }
+    return st.peek();
+}
+```
+</Solution>
+
+<Solution n={4} name="Car Fleet" slug="car-fleet" difficulty="Medium" time="O(n log n)" space="O(n)" list="NC 150" idea="Sort by position desc; walk and count when arrival time strictly exceeds the leader's.">
+
+```java
+int carFleet(int target, int[] position, int[] speed) {
+    int n = position.length;
+    int[][] cars = new int[n][2];
+    for (int i = 0; i < n; i++) cars[i] = new int[]{position[i], speed[i]};
+    Arrays.sort(cars, (a, b) -> b[0] - a[0]);
+    int fleets = 0;
+    double lastTime = 0;
+    for (int[] c : cars) {
+        double t = (target - c[0]) / (double) c[1];
+        if (t > lastTime) { fleets++; lastTime = t; }
+    }
+    return fleets;
+}
+```
+</Solution>
+
+## Queue ADT
+
+<Solution n={5} name="Implement Queue using Stacks" slug="implement-queue-using-stacks" difficulty="Easy" time="Amortized O(1)" space="O(n)" idea="Push onto in-stack; pop from out-stack, refilling when empty.">
+
+```java
+class MyQueue {
+    Deque<Integer> in = new ArrayDeque<>(), out = new ArrayDeque<>();
+    public void push(int x) { in.push(x); }
+    public int pop()  { peek(); return out.pop(); }
+    public int peek() {
+        if (out.isEmpty()) while (!in.isEmpty()) out.push(in.pop());
+        return out.peek();
+    }
+    public boolean empty() { return in.isEmpty() && out.isEmpty(); }
+}
+```
+</Solution>
+
+<Solution n={6} name="Number of Recent Calls" slug="number-of-recent-calls" difficulty="Easy" time="Amortized O(1) per ping" space="O(window)" idea="Deque of timestamps; drop those older than t − 3000.">
+
+```java
+class RecentCounter {
+    Deque<Integer> q = new ArrayDeque<>();
+    public int ping(int t) {
+        q.offer(t);
+        while (q.peekFirst() < t - 3000) q.pollFirst();
+        return q.size();
+    }
+}
+```
+</Solution>
+
+## Monotonic Stack
+
+<Solution n={7} name="Daily Temperatures" slug="daily-temperatures" difficulty="Medium" time="O(n)" space="O(n)" list="NC 150" idea="Decreasing stack of indices; pop while current temp is hotter.">
+
+```java
+int[] dailyTemperatures(int[] t) {
+    int n = t.length;
+    int[] ans = new int[n];
+    Deque<Integer> st = new ArrayDeque<>();
+    for (int i = 0; i < n; i++) {
+        while (!st.isEmpty() && t[i] > t[st.peek()]) {
+            int j = st.pop();
+            ans[j] = i - j;
+        }
+        st.push(i);
+    }
+    return ans;
+}
+```
+</Solution>
+
+<Solution n={8} name="Next Greater Element I" slug="next-greater-element-i" difficulty="Easy" time="O(n + m)" space="O(n)" idea="Precompute next-greater for nums2 with a stack, then look up.">
+
+```java
+int[] nextGreaterElement(int[] nums1, int[] nums2) {
+    Map<Integer, Integer> next = new HashMap<>();
+    Deque<Integer> st = new ArrayDeque<>();
+    for (int x : nums2) {
+        while (!st.isEmpty() && st.peek() < x) next.put(st.pop(), x);
+        st.push(x);
+    }
+    int[] ans = new int[nums1.length];
+    for (int i = 0; i < nums1.length; i++) ans[i] = next.getOrDefault(nums1[i], -1);
+    return ans;
+}
+```
+</Solution>
+
+<Solution n={9} name="Next Greater Element II" slug="next-greater-element-ii" difficulty="Medium" time="O(n)" space="O(n)" idea="Circular: walk indices i in [0, 2n) modulo n.">
+
+```java
+int[] nextGreaterElements(int[] nums) {
+    int n = nums.length;
+    int[] ans = new int[n];
+    Arrays.fill(ans, -1);
+    Deque<Integer> st = new ArrayDeque<>();
+    for (int i = 0; i < 2 * n; i++) {
+        int x = nums[i % n];
+        while (!st.isEmpty() && nums[st.peek()] < x) ans[st.pop()] = x;
+        if (i < n) st.push(i);
+    }
+    return ans;
+}
+```
+</Solution>
+
+<Solution n={10} name="Largest Rectangle in Histogram" slug="largest-rectangle-in-histogram" difficulty="Hard" time="O(n)" space="O(n)" list="NC 150" idea="Monotonic increasing stack; on pop, compute area with current bar as the boundary.">
+
+```java
+int largestRectangleArea(int[] h) {
+    int n = h.length, best = 0;
+    Deque<Integer> st = new ArrayDeque<>();
+    for (int i = 0; i <= n; i++) {
+        int cur = (i == n) ? 0 : h[i];
+        while (!st.isEmpty() && h[st.peek()] > cur) {
+            int height = h[st.pop()];
+            int left = st.isEmpty() ? -1 : st.peek();
+            best = Math.max(best, height * (i - left - 1));
+        }
+        st.push(i);
+    }
+    return best;
+}
+```
+</Solution>
+
+<Solution n={11} name="Sum of Subarray Minimums" slug="sum-of-subarray-minimums" difficulty="Medium" time="O(n)" space="O(n)" idea="For each i count subarrays where nums[i] is the minimum.">
+
+```java
+int sumSubarrayMins(int[] arr) {
+    long MOD = 1_000_000_007L, sum = 0;
+    int n = arr.length;
+    int[] left = new int[n], right = new int[n];
+    Deque<Integer> st = new ArrayDeque<>();
+    for (int i = 0; i < n; i++) {
+        while (!st.isEmpty() && arr[st.peek()] >= arr[i]) st.pop();
+        left[i] = st.isEmpty() ? i + 1 : i - st.peek();
+        st.push(i);
+    }
+    st.clear();
+    for (int i = n - 1; i >= 0; i--) {
+        while (!st.isEmpty() && arr[st.peek()] > arr[i]) st.pop();
+        right[i] = st.isEmpty() ? n - i : st.peek() - i;
+        st.push(i);
+    }
+    for (int i = 0; i < n; i++)
+        sum = (sum + (long) arr[i] * left[i] * right[i]) % MOD;
+    return (int) sum;
+}
+```
+</Solution>
+
+<Solution n={12} name="Binary Tree Level Order Traversal" slug="binary-tree-level-order-traversal" difficulty="Medium" time="O(n)" space="O(n)" list="NC 150" idea="See Trees → Solutions for the canonical BFS walk.">
+
+```java
+// See Trees → Solutions.
+```
+</Solution>
+
+<Solution n={13} name="Rotting Oranges" slug="rotting-oranges" difficulty="Medium" time="O(n · m)" space="O(n · m)" list="NC 150" idea="Multi-source BFS — see Graphs → Solutions.">
+
+```java
+// See Graphs → Solutions.
+```
+</Solution>
+
+<Solution n={14} name="Walls and Gates" slug="walls-and-gates" difficulty="Medium" time="O(n · m)" space="O(n · m)" list="NC 150" idea="Multi-source BFS from every gate — see Graphs → Solutions.">
+
+```java
+// See Graphs → Solutions.
+```
+</Solution>

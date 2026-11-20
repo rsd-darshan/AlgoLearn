@@ -1,0 +1,222 @@
+---
+title: Comparison Sorts
+description: Merge sort, quicksort, and heap sort.
+chapter: 09-sorting-searching
+slug: comparison-sorts
+---
+
+# Comparison Sorts
+
+<LessonObjective>
+
+By the end of this lesson you will:
+
+- Understand the **Ω(n log n)** limit for comparison sorts
+- Implement **merge sort** (divide, conquer, merge) with stable merging
+- Implement **quicksort** with partition and know its worst case
+- Relate **heap sort** to the priority-line heap from the heaps chapter
+- Pick the right sort for interviews and when to call `Arrays.sort`
+
+</LessonObjective>
+
+<BeginnerIntuition>
+
+You have a row of exam scores on index cards and need them in order.
+
+- **Brute force** — compare every pair, swap if wrong — **O(n²)**
+- **Smarter** — split the pile, sort each half, **merge** sorted piles (merge sort)
+- **Quick** — pick a pivot score, put smaller left, larger right, repeat (quicksort)
+- **Heap line** — build a max-heap, repeatedly take the front (heap sort)
+
+Any sort that only uses **comparisons** needs at least **n log n** steps on average.
+
+</BeginnerIntuition>
+
+<MentalModel>
+
+| Sort | Idea | Stable? | Extra space |
+|------|------|---------|-------------|
+| Merge sort | Halve, sort, merge | Yes | O(n) |
+| Quicksort | Partition around pivot | No | O(log n) stack |
+| Heap sort | Max-heap + extract | No | O(1) |
+
+Java: `Arrays.sort(int[])` → dual-pivot quicksort. `Arrays.sort(Object[])` → TimSort (stable).
+
+</MentalModel>
+
+---
+
+## Brute force: bubble-style O(n²)
+
+Scan adjacent cards, swap out-of-order neighbors, repeat — easy to trace, too slow for large `n`. Use it only to **see why** we need better algorithms.
+
+<IterationTrace
+  steps={[
+    {
+      label: "Pass 1 on [7,3,9,1]",
+      lines: ["compare 7,3 → swap → [3,7,9,1]", "compare 7,9 → ok", "compare 9,1 → swap → [3,7,1,9]"],
+    },
+    {
+      label: "After many passes",
+      lines: ["largest values bubble right", "still O(n²) comparisons"],
+    },
+  ]}
+/>
+
+---
+
+## Merge sort
+
+<Visualizer initial={`class Main {
+    public static void mergeSort(int[] a, int lo, int hi) {
+        if (lo >= hi) return;
+        int mid = (lo + hi) >>> 1;
+        mergeSort(a, lo, mid);
+        mergeSort(a, mid + 1, hi);
+        merge(a, lo, mid, hi);
+    }
+
+    public static void merge(int[] a, int lo, int mid, int hi) {
+        int[] aux = new int[hi - lo + 1];
+        int i = lo, j = mid + 1, k = 0;
+        while (i <= mid && j <= hi)
+            aux[k++] = a[i] <= a[j] ? a[i++] : a[j++];
+        while (i <= mid) aux[k++] = a[i++];
+        while (j <= hi)  aux[k++] = a[j++];
+        System.arraycopy(aux, 0, a, lo, aux.length);
+    }
+
+    public static void main(String[] args) {
+        int[] a = {7, 3, 9, 1, 5, 2, 8};
+        mergeSort(a, 0, a.length - 1);
+        System.out.println(java.util.Arrays.toString(a));
+    }
+}`} />
+
+<StepWalkthrough>
+
+**mergeSort on [7, 3, 9, 1]**
+
+1. Split `[7,3]` and `[9,1]`
+2. Split to singles, merge → `[3,7]` and `[1,9]`
+3. Merge halves → `[1,3,7,9]`
+
+</StepWalkthrough>
+
+<MemoryVisualization>
+
+{`Call stack depth O(log n) for halving.
+aux[] array allocated per merge — O(n) total extra memory at once per level.
+Stable merge uses <= to keep equal elements' order.`}
+
+</MemoryVisualization>
+
+```java
+void merge(int[] a, int lo, int mid, int hi) {
+    int[] aux = new int[hi - lo + 1];
+    // two-finger merge from a[lo..mid] and a[mid+1..hi]
+    System.arraycopy(aux, 0, a, lo, aux.length);
+}
+```
+
+---
+
+## Quicksort (Lomuto partition)
+
+Pick pivot (here: last element), partition so smaller values sit left.
+
+```java
+void quicksort(int[] a, int lo, int hi) {
+    if (lo >= hi) return;
+    int pivot = a[hi], i = lo;
+    for (int j = lo; j < hi; j++) {
+        if (a[j] < pivot) {
+            int t = a[i]; a[i++] = a[j]; a[j] = t;
+        }
+    }
+    int t = a[i]; a[i] = a[hi]; a[hi] = t;
+    quicksort(a, lo, i - 1);
+    quicksort(a, i + 1, hi);
+}
+```
+
+<IterationTrace
+  steps={[
+    {
+      label: "Partition [7,3,9,1,5] pivot=5",
+      lines: ["i scans, swap smaller left", "place pivot at split index i"],
+    },
+    {
+      label: "Recurse left and right subarrays",
+      lines: ["average O(n log n)", "sorted input + bad pivot → O(n²)"],
+    },
+  ]}
+/>
+
+**Worst case:** already-sorted array, pivot always extreme → **O(n²)**. Fix: random pivot or median-of-three.
+
+---
+
+## Heap sort (connection to heaps)
+
+1. **Heapify** array as max-heap
+2. Swap root with last unsorted position, shrink heap, sift down
+
+In-place **O(n log n)**, not stable.
+
+<Complexity
+  rows={[
+    { operation: "Bubble / selection sort", time: "O(n²)", space: "O(1)" },
+    { operation: "Merge sort", time: "O(n log n)", space: "O(n)", notes: "Stable" },
+    { operation: "Quicksort average", time: "O(n log n)", space: "O(log n)" },
+    { operation: "Quicksort worst", time: "O(n²)", space: "O(n)" },
+    { operation: "Heap sort", time: "O(n log n)", space: "O(1)" },
+    { operation: "Counting sort (non-comparison)", time: "O(n + k)", space: "O(k)" },
+  ]}
+/>
+
+<CommonMistakes>
+
+- **Midpoint overflow** — use `(lo + hi) >>> 1`, not `(lo + hi) / 2`
+- **Expecting quicksort stability** — equal elements can reorder
+- **Forgetting aux array in merge** — merge needs temporary space
+- **Using comparison sort when keys are small integers** — counting sort can be O(n)
+
+</CommonMistakes>
+
+<MiniChallenge>
+
+Why is merge sort often preferred for **linked lists**?
+
+<RevealAnswer title="Answer">
+You can merge two sorted lists in O(1) extra space by rewiring pointers — no random access needed, unlike array halves.
+</RevealAnswer>
+
+</MiniChallenge>
+
+<Quiz
+  question="Which sort is stable by default in the standard merge implementation?"
+  options={["Quicksort", "Merge sort", "Heap sort", "All three"]}
+  answer={1}
+  hint="Merge keeps left copy first when values tie."
+/>
+
+<LessonRecap>
+
+- Comparison sorts cap at **Ω(n log n)**
+- **Merge sort** — predictable, stable, needs O(n) space
+- **Quicksort** — fast in practice; watch worst case
+- **Heap sort** — in-place; ties to heap chapter
+- Use **`(lo + hi) >>> 1`** for safe midpoints
+
+</LessonRecap>
+
+<Practice
+  problems={[
+    { n: 1, name: "Sort an Array", slug: "sort-an-array", difficulty: "Medium" },
+    { n: 2, name: "Sort Colors", slug: "sort-colors", difficulty: "Medium" },
+    { n: 3, name: "Kth Largest Element in an Array", slug: "kth-largest-element-in-an-array", difficulty: "Medium", list: "NC 150" },
+    { n: 4, name: "Largest Number", slug: "largest-number", difficulty: "Medium" },
+    { n: 5, name: "Merge Intervals", slug: "merge-intervals", difficulty: "Medium", list: "NC 150" },
+  ]}
+/>

@@ -1,0 +1,194 @@
+---
+title: Solutions
+description: Optimal Java solutions for every problem wired in this chapter.
+chapter: 05-hashing
+slug: solutions
+---
+
+# Hashing — Solutions
+
+## HashMap Internals
+
+<Solution n={1} name="Two Sum" slug="two-sum" difficulty="Easy" time="O(n)" space="O(n)" list="Blind 75" idea="Walk the array; map value → index; lookup target − x.">
+
+```java
+int[] twoSum(int[] nums, int target) {
+    Map<Integer, Integer> seen = new HashMap<>();
+    for (int i = 0; i < nums.length; i++) {
+        Integer j = seen.get(target - nums[i]);
+        if (j != null) return new int[]{j, i};
+        seen.put(nums[i], i);
+    }
+    return new int[]{-1, -1};
+}
+```
+</Solution>
+
+<Solution n={2} name="Contains Duplicate" slug="contains-duplicate" difficulty="Easy" time="O(n)" space="O(n)" list="NC 150" idea="HashSet add returns false on a collision.">
+
+```java
+boolean containsDuplicate(int[] nums) {
+    Set<Integer> seen = new HashSet<>();
+    for (int x : nums) if (!seen.add(x)) return true;
+    return false;
+}
+```
+</Solution>
+
+<Solution n={3} name="Valid Anagram" slug="valid-anagram" difficulty="Easy" time="O(n)" space="O(1)" list="NC 150" idea="Count 26 letters; expect zeros at the end.">
+
+```java
+boolean isAnagram(String s, String t) {
+    if (s.length() != t.length()) return false;
+    int[] cnt = new int[26];
+    for (int i = 0; i < s.length(); i++) {
+        cnt[s.charAt(i) - 'a']++;
+        cnt[t.charAt(i) - 'a']--;
+    }
+    for (int c : cnt) if (c != 0) return false;
+    return true;
+}
+```
+</Solution>
+
+<Solution n={4} name="Group Anagrams" slug="group-anagrams" difficulty="Medium" time="O(n · L)" space="O(n · L)" list="NC 150" idea="Bucket by 26-int letter-count signature.">
+
+```java
+List<List<String>> groupAnagrams(String[] strs) {
+    Map<String, List<String>> map = new HashMap<>();
+    for (String s : strs) {
+        int[] cnt = new int[26];
+        for (char c : s.toCharArray()) cnt[c - 'a']++;
+        String key = Arrays.toString(cnt);
+        map.computeIfAbsent(key, k -> new ArrayList<>()).add(s);
+    }
+    return new ArrayList<>(map.values());
+}
+```
+</Solution>
+
+<Solution n={5} name="Top K Frequent Elements" slug="top-k-frequent-elements" difficulty="Medium" time="O(n)" space="O(n)" list="NC 150" idea="Bucket sort by frequency — buckets indexed 1..n.">
+
+```java
+int[] topKFrequent(int[] nums, int k) {
+    Map<Integer, Integer> freq = new HashMap<>();
+    for (int x : nums) freq.merge(x, 1, Integer::sum);
+    List<List<Integer>> buckets = new ArrayList<>();
+    for (int i = 0; i <= nums.length; i++) buckets.add(new ArrayList<>());
+    for (var e : freq.entrySet()) buckets.get(e.getValue()).add(e.getKey());
+    int[] ans = new int[k];
+    int idx = 0;
+    for (int i = buckets.size() - 1; i >= 0 && idx < k; i--)
+        for (int x : buckets.get(i)) { ans[idx++] = x; if (idx == k) break; }
+    return ans;
+}
+```
+</Solution>
+
+<Solution n={6} name="Longest Consecutive Sequence" slug="longest-consecutive-sequence" difficulty="Medium" time="O(n)" space="O(n)" list="NC 150" idea="Set lookup; only start counting from sequence starts (x − 1 absent).">
+
+```java
+int longestConsecutive(int[] nums) {
+    Set<Integer> set = new HashSet<>();
+    for (int x : nums) set.add(x);
+    int best = 0;
+    for (int x : set) {
+        if (set.contains(x - 1)) continue;
+        int y = x;
+        while (set.contains(y + 1)) y++;
+        best = Math.max(best, y - x + 1);
+    }
+    return best;
+}
+```
+</Solution>
+
+## Two Sum Pattern
+
+<Solution n={7} name="4Sum" slug="4sum" difficulty="Medium" time="O(n³)" space="O(1)" idea="Sort, fix two indices, two-pointer the rest. Use `long` to avoid overflow.">
+
+```java
+List<List<Integer>> fourSum(int[] nums, int target) {
+    Arrays.sort(nums);
+    List<List<Integer>> ans = new ArrayList<>();
+    int n = nums.length;
+    for (int i = 0; i < n - 3; i++) {
+        if (i > 0 && nums[i] == nums[i - 1]) continue;
+        for (int j = i + 1; j < n - 2; j++) {
+            if (j > i + 1 && nums[j] == nums[j - 1]) continue;
+            int l = j + 1, r = n - 1;
+            while (l < r) {
+                long s = (long) nums[i] + nums[j] + nums[l] + nums[r];
+                if (s < target) l++;
+                else if (s > target) r--;
+                else {
+                    ans.add(List.of(nums[i], nums[j], nums[l], nums[r]));
+                    while (l < r && nums[l] == nums[l + 1]) l++;
+                    while (l < r && nums[r] == nums[r - 1]) r--;
+                    l++; r--;
+                }
+            }
+        }
+    }
+    return ans;
+}
+```
+</Solution>
+
+<Solution n={8} name="Two Sum III - Data Structure Design" slug="two-sum-iii-data-structure-design" difficulty="Easy" time="add O(1), find O(n)" space="O(n)" idea="HashMap of counts; on find, walk values and check complement (handling x == complement).">
+
+```java
+class TwoSum {
+    Map<Integer, Integer> cnt = new HashMap<>();
+    public void add(int x) { cnt.merge(x, 1, Integer::sum); }
+    public boolean find(int target) {
+        for (var e : cnt.entrySet()) {
+            int need = target - e.getKey();
+            if (need == e.getKey()) { if (e.getValue() >= 2) return true; }
+            else if (cnt.containsKey(need)) return true;
+        }
+        return false;
+    }
+}
+```
+</Solution>
+
+<Solution n={9} name="Valid Sudoku" slug="valid-sudoku" difficulty="Medium" time="O(1)" space="O(1)" list="NC 150" idea="9 row sets + 9 col sets + 9 box sets; box index = (r/3)*3 + c/3.">
+
+```java
+boolean isValidSudoku(char[][] board) {
+    Set<String> seen = new HashSet<>();
+    for (int r = 0; r < 9; r++)
+        for (int c = 0; c < 9; c++) {
+            char x = board[r][c];
+            if (x == '.') continue;
+            int b = (r / 3) * 3 + c / 3;
+            if (!seen.add(x + "r" + r) || !seen.add(x + "c" + c) || !seen.add(x + "b" + b))
+                return false;
+        }
+    return true;
+}
+```
+</Solution>
+
+<Solution n={10} name="Encode and Decode Strings" slug="encode-and-decode-strings" difficulty="Medium" time="O(total length)" space="O(1)" list="NC 150" idea="Prefix each string with its length and a delimiter.">
+
+```java
+String encode(List<String> strs) {
+    StringBuilder sb = new StringBuilder();
+    for (String s : strs) sb.append(s.length()).append('#').append(s);
+    return sb.toString();
+}
+List<String> decode(String s) {
+    List<String> ans = new ArrayList<>();
+    int i = 0;
+    while (i < s.length()) {
+        int j = s.indexOf('#', i);
+        int len = Integer.parseInt(s.substring(i, j));
+        ans.add(s.substring(j + 1, j + 1 + len));
+        i = j + 1 + len;
+    }
+    return ans;
+}
+```
+</Solution>

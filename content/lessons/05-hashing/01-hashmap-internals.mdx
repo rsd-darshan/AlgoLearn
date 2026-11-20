@@ -1,0 +1,308 @@
+---
+title: HashMap Internals
+description: Buckets, load factor, and amortized O(1).
+chapter: 05-hashing
+slug: hashmap-internals
+---
+
+# HashMap Internals
+
+<LessonObjective>
+By the end of this lesson you will be able to:
+
+- Explain a **HashMap** as labeled drawers that map keys to values.
+- Use `put`, `get`, `getOrDefault`, and `merge` in Java.
+- Describe how **hashing** picks a bucket and why **equals** must agree with **hashCode**.
+- Count frequencies with a HashMap — the most common interview use case.
+</LessonObjective>
+
+<BeginnerIntuition>
+Imagine a wall of **labeled drawers**. Each drawer has a **label** (the key) and holds one **item** (the value). To find something, you read the label, walk straight to that drawer, and open it — you do not scan every drawer in the room.
+
+That is a **HashMap**: a collection of **key → value** pairs with fast lookup by key.
+
+- **Key** — the label (must be unique; one drawer per label).
+- **Value** — what is stored inside.
+- **Hash** — a number computed from the key that tells Java *which row of drawers* to check first.
+
+If two different keys land in the same bucket, Java walks a short chain inside that bucket and uses `.equals()` to find the exact match.
+</BeginnerIntuition>
+
+<VisualExplanation>
+```
+HashMap<String, Integer> scores
+
+  hash("alice") ──→ bucket 3 ──→ [alice → 95]
+  hash("bob")   ──→ bucket 7 ──→ [bob   → 88]
+  hash("carol") ──→ bucket 3 ──→ [alice → 95] → [carol → 72]
+                                  (collision — chain in same bucket)
+
+get("carol"):
+  1. hash("carol") → bucket 3
+  2. walk chain, compare equals() until "carol" found
+  3. return 72
+```
+</VisualExplanation>
+
+<MentalModel>
+**HashMap** = array of buckets + hash function + equals check.
+
+When you call `map.put(key, value)`:
+
+1. Compute `hashCode()` on the key (Java mixes it further internally).
+2. Use that hash to pick a **bucket index** in an internal array.
+3. If the bucket is empty, store the pair.
+4. If not, walk the bucket's chain/tree and use `.equals()` to see if the key already exists — update or append.
+
+When you call `map.get(key)`:
+
+1. Same hash → same bucket.
+2. Walk and `.equals()` until the key matches.
+3. Return the value, or `null` if missing.
+
+**Average time:** O(1) per get/put. **Worst case** (every key collides): O(n).
+
+**Load factor** (default 0.75): when the map is ~75% full, Java **rehashes** — bigger array, redistributes entries. That is why we say **amortized** O(1).
+</MentalModel>
+
+---
+
+## Your first HashMap in Java
+
+```java
+Map<String, Integer> scores = new HashMap<>();
+scores.put("alice", 95);              // label drawer "alice" → 95
+scores.put("bob", 88);
+int a = scores.get("alice");          // 95
+int missing = scores.getOrDefault("zoe", 0);  // 0 if "zoe" not found
+scores.merge("alice", 5, Integer::sum);       // alice: 95 + 5 = 100
+```
+
+Line by line:
+
+| Line | What it does |
+|------|----------------|
+| `Map<String, Integer>` | Keys are `String`, values are `Integer`. |
+| `new HashMap<>()` | Create an empty map (empty wall of drawers). |
+| `put("alice", 95)` | Store 95 under key `"alice"`. |
+| `get("alice")` | Look up by key; returns `95`. |
+| `getOrDefault("zoe", 0)` | Safe lookup — return `0` instead of `null` if missing. |
+| `merge(...)` | If key exists, combine old and new with a function; else insert. |
+
+<StepWalkthrough>
+**HashMap operations you use daily**
+
+1. **Create:** `Map<K,V> map = new HashMap<>();`
+2. **Insert / update:** `map.put(key, value)`
+3. **Lookup:** `map.get(key)` or `map.getOrDefault(key, defaultValue)`
+4. **Check presence:** `map.containsKey(key)`
+5. **Remove:** `map.remove(key)`
+6. **Iterate:** `for (var e : map.entrySet())` gives key and value pairs
+</StepWalkthrough>
+
+---
+
+## Brute force first: frequency count without HashMap
+
+**Problem:** Count how many times each character appears in a string.
+
+Brute force: for each character, scan the entire string and count matches.
+
+```java
+Map<Character, Integer> freqBrute(char[] chars) {
+    Map<Character, Integer> freq = new HashMap<>();
+    for (char c : chars) {
+        int count = 0;
+        for (char x : chars) {       // nested scan — O(n²) per unique char
+            if (x == c) count++;
+        }
+        freq.put(c, count);
+    }
+    return freq;
+}
+```
+
+Better brute force: use a **26-slot int array** for lowercase letters only — O(n) but limited to fixed alphabet.
+
+The HashMap approach: **one pass**, O(n) time, works for any key type.
+
+```java
+Map<Character, Integer> freq = new HashMap<>();
+for (char c : s.toCharArray()) {
+    freq.merge(c, 1, Integer::sum);   // add 1 to c's count (or start at 1)
+}
+```
+
+`merge` means: "If `c` is new, set count to 1. If it exists, add 1 to the old count."
+
+<IterationTrace
+  steps={[
+    {
+      label: 's = "aba", frequency count',
+      lines: [
+        "c='a': map {} → merge → {a=1}",
+        "c='b': map {a=1} → merge → {a=1, b=1}",
+        "c='a': map {a=1,b=1} → merge a → {a=2, b=1}",
+        "final: a appears 2 times, b appears 1 time",
+      ],
+    },
+  ]}
+/>
+
+---
+
+## Full example: most frequent character
+
+```java
+char mostFrequent(String s) {
+    Map<Character, Integer> freq = new HashMap<>();
+    for (char c : s.toCharArray()) {
+        freq.merge(c, 1, Integer::sum);
+    }
+    char best = ' ';
+    int max = 0;
+    for (var e : freq.entrySet()) {
+        if (e.getValue() > max) {
+            max = e.getValue();
+            best = e.getKey();
+        }
+    }
+    return best;
+}
+```
+
+Line by line:
+
+- First loop — build frequency map in one O(n) pass.
+- `entrySet()` — iterate all key-value pairs in the map.
+- Track the key with the largest value seen so far.
+
+<Visualizer initial={`import java.util.*;
+
+class Main {
+    public static char mostFrequent(String s) {
+        Map<Character, Integer> freq = new HashMap<>();
+        for (char c : s.toCharArray()) {
+            freq.merge(c, 1, Integer::sum);
+        }
+        char best = ' ';
+        int max = 0;
+        for (var e : freq.entrySet()) {
+            if (e.getValue() > max) {
+                max = e.getValue();
+                best = e.getKey();
+            }
+        }
+        return best;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(mostFrequent("programming"));
+    }
+}`} />
+
+Step through the first loop and watch the map grow one character at a time.
+
+<MemoryVisualization>
+{`After "programming" (partial):
+
+  freq map (key → count):
+    'p' → 1
+    'r' → 2
+    'o' → 1
+    'g' → 2
+    'a' → 1
+    'm' → 2
+    'i' → 1
+    'n' → 1
+
+Each put/merge goes to a bucket chosen by hash('r'), etc.`}
+</MemoryVisualization>
+
+---
+
+## Why equals and hashCode must agree
+
+Custom class as a key? Override **both** `equals` and `hashCode`.
+
+**Rule:** If `a.equals(b)` is true, then `a.hashCode() == b.hashCode()` must be true.
+
+If you break this, the map stores an entry under one hash bucket but later looks in the wrong bucket — `get` returns `null` even though you `put` the value.
+
+```java
+class Point {
+    final int x, y;
+    Point(int x, int y) { this.x = x; this.y = y; }
+
+    @Override public boolean equals(Object o) {
+        if (!(o instanceof Point p)) return false;
+        return x == p.x && y == p.y;
+    }
+
+    @Override public int hashCode() {
+        return Objects.hash(x, y);
+    }
+}
+```
+
+- `equals` — same coordinates means same point.
+- `hashCode` — same coordinates produce same hash → same bucket.
+
+<Note title="Never mutate a key after insert">
+If a key object's `hashCode` changes while it sits in the map (e.g. you edit a field used in `hashCode`), the entry becomes unreachable. Treat keys as immutable once inserted.
+</Note>
+
+<CommonMistakes>
+- **Using `==` on keys** — HashMap uses `equals()`. Two equal strings with different objects still match.
+- **Forgetting `getOrDefault`** — `get` returns `null` for missing keys *and* for keys mapped to `null` (only one null key allowed).
+- **Assuming sorted order** — `HashMap` iteration order is arbitrary. Use `LinkedHashMap` for insertion order, `TreeMap` for sorted keys.
+- **Only overriding equals OR hashCode** — always override both for custom keys.
+</CommonMistakes>
+
+<MiniChallenge>
+Start with empty map. Perform: put("a",1), put("b",2), merge("a",1, Integer::sum), get("a"). What is the final map and what does get return?
+
+<RevealAnswer title="Answer">
+Map: {a=2, b=2}. get("a") returns 2.
+</RevealAnswer>
+</MiniChallenge>
+
+<LessonRecap>
+- **HashMap** = labeled drawers: unique key → value, fast average lookup.
+- **put / get / merge / getOrDefault** cover most daily use.
+- **Frequency counting** = one pass with `merge(key, 1, Integer::sum)`.
+- **hashCode** picks the bucket; **equals** finds the exact key in the bucket.
+- Custom keys must override **both** `equals` and `hashCode` consistently.
+</LessonRecap>
+
+<Quiz
+  question="Two Point objects are equal (same x and y). What must be true about their hashCode()?"
+  options={[
+    "They must have different hash codes",
+    "They must have the same hash code",
+    "hashCode is not used for custom classes",
+    "Only equals matters, not hashCode",
+  ]}
+  answer={1}
+  hint="Equal keys must land in the same bucket."
+/>
+
+<Complexity
+  rows={[
+    { operation: "get / put / remove (average)", time: "O(1)", space: "O(n)", notes: "Amortized" },
+    { operation: "get / put (worst case)", time: "O(n)", space: "O(n)", notes: "All keys collide" },
+    { operation: "Frequency count one pass", time: "O(n)", space: "O(k)", notes: "k = distinct keys" },
+    { operation: "Iterate all entries", time: "O(n + capacity)", space: "O(1)" },
+  ]}
+/>
+
+<Practice
+  problems={[
+    { n: 1, name: "Two Sum", slug: "two-sum", difficulty: "Easy", list: "Blind 75" },
+    { n: 2, name: "Contains Duplicate", slug: "contains-duplicate", difficulty: "Easy", list: "NC 150" },
+    { n: 3, name: "Valid Anagram", slug: "valid-anagram", difficulty: "Easy", list: "NC 150" },
+    { n: 4, name: "Group Anagrams", slug: "group-anagrams", difficulty: "Medium", list: "NC 150" },
+    { n: 5, name: "Top K Frequent Elements", slug: "top-k-frequent-elements", difficulty: "Medium", list: "NC 150" },
+    { n: 6, name: "Longest Consecutive Sequence", slug: "longest-consecutive-sequence", difficulty: "Medium", list: "NC 150" },
+  ]}
+/>

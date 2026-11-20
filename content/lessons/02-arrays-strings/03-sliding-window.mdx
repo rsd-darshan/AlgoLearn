@@ -1,0 +1,318 @@
+---
+title: Sliding Window
+description: Fixed and variable windows on arrays and strings.
+chapter: 02-arrays-strings
+slug: sliding-window
+---
+
+# Sliding Window
+
+<LessonObjective>
+
+By the end of this lesson you will be able to:
+
+- Picture a **window sliding along a street** of consecutive houses (array elements)
+- Use a **fixed-size** window to find the best sum of `k` neighbors in one pass
+- Use a **variable-size** window that grows and shrinks when rules break
+- Start with brute force (check every contiguous group), then slide the window for speed
+
+</LessonObjective>
+
+<BeginnerIntuition>
+
+Imagine a **quiet street** with houses in a row. Each house holds one number. You look through a **window frame** that always covers **neighbors next to each other** — you cannot skip a house in the middle.
+
+The frame has a **left edge** (`l`) and a **right edge** (`r`). Everything between those edges is **inside the window**.
+
+- To **include the next house on the right**, move `r` one step right.
+- To **drop the leftmost house**, move `l` one step right.
+
+Why does this exist? Many questions are about **contiguous chunks**: “What is the longest stretch without a repeat?” “What is the best sum of any 3 neighbors?” Checking every possible chunk with nested loops is slow. Sliding the window lets each house **enter once** and **leave once** — one walk down the street.
+
+</BeginnerIntuition>
+
+## The problem we are solving
+
+**Problem (fixed window):** Given `{2, 1, 5, 1, 3, 2}` and `k = 3`, find the **largest sum** of any **3 consecutive** numbers.
+
+The contiguous groups are:
+
+- `2 + 1 + 5 = 8`
+- `1 + 5 + 1 = 7`
+- `5 + 1 + 3 = 9` ← best so far
+- `1 + 3 + 2 = 6`
+
+Answer: **9**.
+
+<VisualExplanation>
+
+Street view with a 3-house window:
+
+```
+Index:   0   1   2   3   4   5
+nums:    2   1   5   1   3   2
+
+Window 1 (l=0, r=2):  [2 | 1 | 5]     sum = 8
+Window 2 (l=1, r=3):      [1 | 5 | 1]  sum = 7
+Window 3 (l=2, r=4):          [5 | 1 | 3]  sum = 9  ← best
+Window 4 (l=3, r=5):              [1 | 3 | 2]  sum = 6
+```
+
+The window **slides** one step at a time: the right edge adds one house, the left edge loses one house. You do not re-add all three houses from scratch each time.
+
+</VisualExplanation>
+
+<MentalModel>
+
+**Sliding window = a contiguous slice + two edges that only move forward**
+
+| Name | Role |
+|------|------|
+| `l` | left edge — first index **inside** the window |
+| `r` | right edge — last index **inside** the window |
+| Window size | `r - l + 1` (when both ends are inside) |
+| Fixed window | size always equals `k` |
+| Variable window | size grows and shrinks based on rules |
+
+**When to reach for this pattern:** the problem mentions **longest / shortest / maximum / minimum** of something **contiguous** (touching neighbors).
+
+If the answer can use **any** non-touching elements, sliding window is usually **not** the right tool.
+
+</MentalModel>
+
+## Basic syntax (small code snippets first)
+
+**Fixed window — build the first window of size `k`:**
+
+```java
+int sum = 0;
+for (int i = 0; i < k; i++) {
+    sum += nums[i];
+}
+int best = sum;
+```
+
+**Slide the window one step:**
+
+```java
+for (int r = k; r < nums.length; r++) {
+    sum += nums[r] - nums[r - k];
+    if (sum > best) best = sum;
+}
+```
+
+**What the update line means:**
+
+- **`nums[r]`** — new house entering on the right
+- **`nums[r - k]`** — old house leaving on the left (it was at the left edge of the previous window)
+- **`sum += enter - leave`** — adjust the total in one step
+
+<StepWalkthrough>
+
+Full fixed-window code:
+
+```java
+int[] nums = {2, 1, 5, 1, 3, 2};
+int k = 3;
+int sum = 0;
+for (int i = 0; i < k; i++) sum += nums[i];
+int best = sum;
+for (int r = k; r < nums.length; r++) {
+    sum += nums[r] - nums[r - k];
+    if (sum > best) best = sum;
+}
+System.out.println(best);   // 9
+```
+
+<IterationTrace
+  steps={[
+    {
+      label: "Build first window (i = 0, 1, 2)",
+      lines: [
+        "sum = 2 + 1 + 5 = 8",
+        "best = 8",
+        "Window covers indices 0, 1, 2",
+      ],
+    },
+    {
+      label: "Slide: r = 3",
+      lines: [
+        "Enter nums[3] = 1, leave nums[0] = 2",
+        "sum = 8 + 1 - 2 = 7",
+        "7 > 8? No → best stays 8",
+        "Window covers indices 1, 2, 3",
+      ],
+    },
+    {
+      label: "Slide: r = 4",
+      lines: [
+        "Enter nums[4] = 3, leave nums[1] = 1",
+        "sum = 7 + 3 - 1 = 9",
+        "9 > 8? Yes → best = 9",
+        "Window covers indices 2, 3, 4",
+      ],
+    },
+    {
+      label: "Slide: r = 5",
+      lines: [
+        "Enter nums[5] = 2, leave nums[2] = 5",
+        "sum = 9 + 2 - 5 = 6",
+        "6 > 9? No → best stays 9",
+      ],
+    },
+    {
+      label: "Done",
+      lines: ["Print best → 9"],
+    },
+  ]}
+/>
+
+**Variable window skeleton** (size changes):
+
+```java
+int l = 0, best = 0;
+for (int r = 0; r < nums.length; r++) {
+    // add nums[r] to window state
+
+    while (/* window breaks the rule */) {
+        // remove nums[l] from window state
+        l++;
+    }
+
+    best = Math.max(best, r - l + 1);   // record when valid
+}
+```
+
+Each index becomes `l` or `r` at most once → **O(n)** total.
+
+</StepWalkthrough>
+
+<MemoryVisualization>
+
+When `r = 4` and the best sum is 9:
+
+```
+Index:    0   1   2   3   4   5
+nums:     2   1   5   1   3   2
+              ▲───────────▲
+              l=2         r=4
+
+Inside window: 5, 1, 3
+sum = 9
+best = 9
+Window size = r - l + 1 = 4 - 2 + 1 = 3
+```
+
+</MemoryVisualization>
+
+<Visualizer initial={`class Main {
+    public static void main(String[] args) {
+        int[] nums = {2, 1, 5, 1, 3, 2};
+        int k = 3;
+        int sum = 0;
+        for (int i = 0; i < k; i++) sum += nums[i];
+        int best = sum;
+        for (int r = k; r < nums.length; r++) {
+            sum += nums[r] - nums[r - k];
+            if (sum > best) best = sum;
+        }
+        System.out.println(best);
+    }
+}`} />
+
+Watch `sum` change by **adding one number and subtracting one number** each slide — not by adding all `k` numbers again.
+
+<CommonMistakes>
+
+- **Never moving `l`** — the window grows forever and never fixes a broken rule.
+- **Wrong length formula** — use `r - l + 1`, not `r - l`.
+- **Updating `best` while the window is invalid** — only record the answer when the window satisfies the problem rule.
+- **Using sliding window when elements need not be neighbors** — contiguous requirement is essential.
+- **Recomputing the full sum of k elements every slide** — that turns **O(n)** back into **O(n × k)**.
+
+</CommonMistakes>
+
+## Practice examples (brute force FIRST then optimize)
+
+**Same problem:** max sum of `k = 3` consecutive values.
+
+### Brute force first (try every starting position)
+
+```java
+int best = Integer.MIN_VALUE;
+for (int start = 0; start <= nums.length - k; start++) {
+    int sum = 0;
+    for (int j = start; j < start + k; j++) {
+        sum += nums[j];
+    }
+    if (sum > best) best = sum;
+}
+```
+
+- **`start`** — left edge of the current group
+- Inner loop adds **k** numbers every time
+- Time: **O(n × k)** — fine for tiny arrays, slow when both grow
+
+### Optimized: sliding window
+
+The code above slides in **O(n)** time with **O(1)** extra space.
+
+**Variable window preview — longest substring without repeating characters:**
+
+Expand `r` to include new letters. When a letter repeats inside the window, move `l` past the old copy. Each letter enters and leaves at most once.
+
+<Complexity
+  rows={[
+    { operation: "Brute force all subarrays of size k", time: "O(n × k)", space: "O(1)" },
+    { operation: "Fixed sliding window sum", time: "O(n)", space: "O(1)" },
+    { operation: "Variable sliding window", time: "O(n)", space: "O(1) to O(k)", notes: "Extra space if you track counts" },
+    { operation: "Brute force all subarrays (any length)", time: "O(n²)", space: "O(1)" },
+  ]}
+/>
+
+<Quiz
+  question="Why is sliding window usually O(n) and not O(n²)?"
+  options={[
+    "Because the array must be sorted first",
+    "Each index enters and leaves the window at most once",
+    "Because k is always 3",
+    "Because Java optimizes for loops automatically",
+  ]}
+  answer={1}
+  hint="Both l and r only move forward. No index is visited k times over and over."
+/>
+
+<MiniChallenge>
+
+Array: `{4, 2, 1, 7}`, `k = 2`.
+
+1. List every pair of neighbors and their sums.
+2. Which sum is largest?
+
+Pairs: `4+2=6`, `2+1=3`, `1+7=8` → answer **8** at indices 2 and 3.
+
+Then trace one slide: start with sum `6`, enter `1` leave `4` → `6+1-4=3`, enter `7` leave `2` → `3+7-2=8`.
+
+</MiniChallenge>
+
+<LessonRecap>
+
+- A **sliding window** is a contiguous slice of an array or string.
+- **`l`** and **`r`** are the left and right edges; window length = **`r - l + 1`**.
+- **Fixed window:** build the first chunk of size `k`, then slide with `sum += nums[r] - nums[r - k]`.
+- **Variable window:** grow with `r`, shrink with `l` while the rule is broken.
+- **Brute force** re-adds every group (**O(n × k)** or **O(n²)**); sliding keeps **O(n)** because each element enters and leaves once.
+- Use this when the problem cares about **neighbors in a row**, not scattered picks.
+
+</LessonRecap>
+
+<Practice
+  problems={[
+    { n: 1, name: "Best Time to Buy and Sell Stock", slug: "best-time-to-buy-and-sell-stock", difficulty: "Easy", list: "Blind 75" },
+    { n: 2, name: "Longest Substring Without Repeating Characters", slug: "longest-substring-without-repeating-characters", difficulty: "Medium", list: "NC 150" },
+    { n: 3, name: "Longest Repeating Character Replacement", slug: "longest-repeating-character-replacement", difficulty: "Medium", list: "NC 150" },
+    { n: 4, name: "Permutation in String", slug: "permutation-in-string", difficulty: "Medium", list: "NC 150" },
+    { n: 5, name: "Minimum Window Substring", slug: "minimum-window-substring", difficulty: "Hard", list: "NC 150" },
+    { n: 6, name: "Sliding Window Maximum", slug: "sliding-window-maximum", difficulty: "Hard", list: "NC 150" },
+  ]}
+/>

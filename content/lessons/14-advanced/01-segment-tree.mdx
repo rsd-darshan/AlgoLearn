@@ -1,0 +1,210 @@
+---
+title: Segment Tree
+description: Range queries and point updates.
+chapter: 14-advanced
+slug: segment-tree
+---
+
+# Segment Tree
+
+<LessonObjective>
+By the end of this lesson you will answer **range sum queries** on a changing array in O(log n) per query and update. One idea: an **index book with summaries** — each page stores the sum of a range, so you never rescan the whole array.
+</LessonObjective>
+
+<BeginnerIntuition>
+Array: `[2, 1, 5, 3, 4]`
+
+**Question:** what is the sum from index 1 to 3? (1 + 5 + 3 = **9**)
+
+**Brute force:** loop from 1 to 3 every time — O(n) per query. If the array changes often, that adds up.
+
+**Segment tree:** precompute range summaries in a tree. To query `[1,3]`, combine a few summaries instead of scanning every cell — O(log n).
+</BeginnerIntuition>
+
+---
+
+## Step 1 — Brute force (scan every time)
+
+```java
+int rangeSum(int[] a, int l, int r) {
+    int sum = 0;
+    for (int i = l; i <= r; i++) sum += a[i];
+    return sum;
+}
+
+void update(int[] a, int i, int val) { a[i] = val; }
+```
+
+Query and update are simple. But `q` queries on length `n` costs **O(q · n)**.
+
+If `n = 100,000` and `q = 100,000`, brute force is ~10¹⁰ additions — too slow.
+
+---
+
+<MentalModel>
+**Index book with summaries:** imagine a textbook index:
+
+- **Leaf pages** = single array elements (the raw facts).
+- **Chapter summaries** = sum of a contiguous block (e.g. indices 0–2).
+- **Book summary** = sum of everything.
+
+To answer "sum from 1 to 3," open the **fewest index entries** that exactly cover `[1,3]` — not every sentence on every page.
+
+When one element changes, update its leaf and **refresh only the summaries above it** on the path to the root.
+</MentalModel>
+
+---
+
+## Step 2 — Tree structure
+
+For array of size `n`, use a tree array of size about **4n**.
+
+- **Node** covers range `[lo, hi]`.
+- **Leaf** (`lo == hi`): stores `a[lo]`.
+- **Internal node**: sum of left child + right child.
+
+<VisualExplanation>
+Array `[2, 1, 5, 3, 4]` (indices 0–4):
+
+```
+                 [0-4] sum=15
+                /              \
+          [0-2] sum=8          [3-4] sum=7
+          /      \             /      \
+      [0-1] s=3  [2] s=5   [3] s=3  [4] s=4
+      /    \
+   [0] s=2 [1] s=1
+```
+
+Query `[1,3]`: combine nodes that fully fit — `[1,1]` + `[2,2]` + `[3,3]` = 1 + 5 + 3 = **9**.
+</VisualExplanation>
+
+<StepWalkthrough>
+1. **Build** — recursively fill leaves, then parent = left + right.
+2. **Query(l, r)** — if node range outside `[l,r]`, return 0; if fully inside, return node; else split to children.
+3. **Update(i, val)** — set leaf, walk up refreshing each parent sum.
+</StepWalkthrough>
+
+<Visualizer initial={`class Main {
+    static int[] tree;
+    static int n;
+
+    public static void build(int[] a) {
+        n = a.length;
+        tree = new int[4 * n];
+        buildRec(a, 1, 0, n - 1);
+    }
+
+    public static void buildRec(int[] a, int node, int lo, int hi) {
+        if (lo == hi) { tree[node] = a[lo]; return; }
+        int mid = (lo + hi) >>> 1;
+        buildRec(a, 2 * node, lo, mid);
+        buildRec(a, 2 * node + 1, mid + 1, hi);
+        tree[node] = tree[2 * node] + tree[2 * node + 1];
+    }
+
+    public static int query(int node, int lo, int hi, int l, int r) {
+        if (r < lo || hi < l) return 0;
+        if (l <= lo && hi <= r) return tree[node];
+        int mid = (lo + hi) >>> 1;
+        return query(2 * node, lo, mid, l, r)
+             + query(2 * node + 1, mid + 1, hi, l, r);
+    }
+
+    public static void update(int node, int lo, int hi, int i, int val) {
+        if (lo == hi) { tree[node] = val; return; }
+        int mid = (lo + hi) >>> 1;
+        if (i <= mid) update(2 * node, lo, mid, i, val);
+        else update(2 * node + 1, mid + 1, hi, i, val);
+        tree[node] = tree[2 * node] + tree[2 * node + 1];
+    }
+
+    public static void main(String[] args) {
+        int[] a = {2, 1, 5, 3, 4};
+        build(a);
+        System.out.println(query(1, 0, n - 1, 1, 3));   // 9
+        update(1, 0, n - 1, 2, 10);
+        System.out.println(query(1, 0, n - 1, 1, 3));   // 14
+    }
+}`} />
+
+<IterationTrace
+  steps={[
+    { label: "Query [1,3] on [2,1,5,3,4]", lines: ["Skip [0-2] partial → take [1,1]=1 and [2,2]=5 from left", "Take [3,3]=3 from right", "Total = 9"] },
+    { label: "Update index 2 to 10", lines: ["Leaf [2] becomes 10", "Parent [0-2]: 2+1+10=13", "Root [0-4]: 13+7=20"] },
+    { label: "Query [1,3] again", lines: ["1 + 10 + 3 = 14"] },
+  ]}
+/>
+
+<MemoryVisualization>
+{`tree[1] = root summary [0-4]
+tree[2] = left half [0-2]
+tree[5] = leaf index 1 → value 1
+
+update(2, 10):
+  walk 1 → 2 → leaf for index 2
+  bubble sums back up — only O(log n) nodes touched`}
+</MemoryVisualization>
+
+---
+
+## Variants
+
+- **Min / max tree** — replace `+` with `Math.min` / `Math.max`.
+- **Lazy propagation** — range updates ("add 5 to every index in [l,r]") defer work until needed.
+- **Fenwick (BIT)** — simpler "index book" for prefix sums only; less code, less flexible.
+
+<Note title="When to use what">
+Use **prefix sums** if the array never changes. Use **segment tree** (or Fenwick) when you need both range queries and updates.
+</Note>
+
+<CommonMistakes>
+- **Allocating 2n instead of 4n** — safe bound is ~4n nodes.
+- **Off-by-one on ranges** — be explicit: inclusive `[l, r]` vs half-open.
+- **Wrong identity for min/max** — use `Integer.MAX_VALUE` for min queries, not 0.
+- **Forgetting to recompute parent** after update — stale summaries break queries.
+</CommonMistakes>
+
+<MiniChallenge>
+On `[2, 1, 5, 3, 4]`, what is the sum of `[0, 2]` by hand? Then update index 1 to 7 — what is `[0, 2]` now? (Answers: **8**, then **14**.)
+</MiniChallenge>
+
+<LessonRecap>
+- **Brute force** range sum = O(n) per query.
+- **Segment tree** = index book with range summaries.
+- **Build** O(n), **query** O(log n), **update** O(log n).
+- Only O(log n) nodes change per update — refresh summaries on the path up.
+</LessonRecap>
+
+<Complexity
+  rows={[
+    { operation: "Range sum (brute force)", time: "O(n)", space: "O(1)" },
+    { operation: "Segment tree build", time: "O(n)", space: "O(n)" },
+    { operation: "Range query", time: "O(log n)", space: "O(1)" },
+    { operation: "Point update", time: "O(log n)", space: "O(1)" },
+    { operation: "Range update (lazy)", time: "O(log n)", space: "O(n)" },
+    { operation: "Fenwick prefix sum / update", time: "O(log n)", space: "O(n)" },
+  ]}
+/>
+
+<Quiz
+  question="Why is a segment tree faster than brute force for many queries?"
+  options={[
+    "It sorts the array first",
+    "It combines precomputed range summaries instead of scanning every element",
+    "It uses more memory so queries are free",
+    "It only works on sorted arrays"
+  ]}
+  answer={1}
+  hint="Think index book: answer [1,3] from a few chapter summaries."
+/>
+
+<Practice
+  problems={[
+    { n: 1, name: "Range Sum Query - Mutable", slug: "range-sum-query-mutable", difficulty: "Medium" },
+    { n: 2, name: "Count of Smaller Numbers After Self", slug: "count-of-smaller-numbers-after-self", difficulty: "Hard" },
+    { n: 3, name: "The Skyline Problem", slug: "the-skyline-problem", difficulty: "Hard" },
+    { n: 4, name: "Range Module", slug: "range-module", difficulty: "Hard" },
+    { n: 5, name: "Falling Squares", slug: "falling-squares", difficulty: "Hard" },
+  ]}
+/>
