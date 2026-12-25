@@ -1,0 +1,9 @@
+[build]
+  command = "npx next build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  included_files = ["content/lessons/**"]

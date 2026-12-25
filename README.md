@@ -57,4 +57,16 @@ Confirm `content/lessons/` exists and is committed before deploying (lessons are
 
 ## Deploy
 
+### Netlify
+
+Connect this repository's `main` branch to the existing `algolearnn` Netlify project.
+`netlify.toml` configures the Next.js build and includes the lesson files for server rendering.
+Netlify installs its Next.js adapter automatically. The hosted build skips Maven;
+Java code execution requires a separate Java runtime and is unavailable in standard Netlify functions.
+Set `NEXT_PUBLIC_SITE_URL` to `https://algolearnn.netlify.app` in Netlify.
+The study assistant features require an `HF_TOKEN` environment variable in Netlify.
+Keep credentials out of this repository.
+
+### Vercel
+
 Deploy to Vercel. Ensure the build step runs `tracer:build` and the deployment environment has **Java 17+** available for the API route (or swap `runJavaLocally` for Vercel Sandbox in production).

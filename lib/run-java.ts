@@ -33,7 +33,7 @@ export async function runJavaLocally(
     return {
       ok: false,
       error:
-        process.env.VERCEL === "1"
+        process.env.VERCEL === "1" || process.env.NETLIFY === "true"
           ? "Code execution isn't available in this deployment environment."
           : "Tracer not built. Run: cd java-tracer && mvn -q package -DskipTests",
     };
